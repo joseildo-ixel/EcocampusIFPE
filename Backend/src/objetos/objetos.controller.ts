@@ -1,3 +1,4 @@
+
 import {
   Body,
   Controller,
@@ -9,31 +10,128 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBody,
+  ApiQuery,
+} from '@nestjs/swagger';
+
 import { ObjetosService } from './objetos.service';
 import { CreateObjetoDto } from './dto/create-objeto.dto';
 import { UpdateObjetoDto } from './dto/update-objeto.dto';
 import { ListObjetosQueryDto } from './dto/list-objetos-query.dto';
 
+@ApiTags('Objetos')
 @Controller('objetos')
 export class ObjetosController {
   constructor(private readonly objetosService: ObjetosService) {}
 
   @Post()
+  @ApiOperation({ summary: 'Cadastrar um novo objeto' })
+  @ApiBody({
+    schema: {
+      example: {
+        nome: 'Notebook',
+        descricao: 'Notebook destinado ao descarte eletrônico',
+        tipo: 'eletrônico',
+        pesoKg: 2.5,
+        pertencePatrimonio: true,
+        ativo: true,
+      },
+    },
+  })
+  @ApiResponse({ status: 201, description: 'Objeto cadastrado com sucesso.' })
+  @ApiResponse({ status: 400, description: 'Dados inválidos.' })
   create(@Body() createObjetoDto: CreateObjetoDto) {
     return this.objetosService.create(createObjetoDto);
   }
 
   @Get()
+  @ApiOperation({
+    summary: 'Listar objetos com filtros e paginação',
+  })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    description: 'Número da página (mínimo: 1)',
+    example: 1,
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    description: 'Quantidade de registros por página (de 1 a 100)',
+    example: 20,
+  })
+  @ApiQuery({
+    name: 'nome',
+    required: false,
+    description: 'Filtrar objetos pelo nome',
+    example: 'Notebook',
+  })
+  @ApiQuery({
+    name: 'tipo',
+    required: false,
+    description: 'Filtrar objetos pelo tipo',
+    example: 'eletrônico',
+  })
+  @ApiQuery({
+    name: 'ativo',
+    required: false,
+    description: 'Filtrar objetos pelo estado de atividade',
+    example: true,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Lista de objetos retornada com sucesso.',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Parâmetros de consulta inválidos.',
+  })
   findAll(@Query() query: ListObjetosQueryDto) {
     return this.objetosService.findAll(query);
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Buscar objeto pelo ID' })
+  @ApiParam({
+    name: 'id',
+    description: 'UUID do objeto',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+  })
+  @ApiResponse({ status: 200, description: 'Objeto encontrado com sucesso.' })
+  @ApiResponse({ status: 400, description: 'ID inválido.' })
+  @ApiResponse({ status: 404, description: 'Objeto não encontrado.' })
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.objetosService.findOne(id);
   }
 
   @Patch(':id')
+  @ApiOperation({ summary: 'Atualizar dados de um objeto' })
+  @ApiParam({
+    name: 'id',
+    description: 'UUID do objeto que será atualizado',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+  })
+  @ApiBody({
+    schema: {
+      example: {
+        nome: 'Notebook atualizado',
+        descricao: 'Notebook revisado para descarte',
+        tipo: 'eletrônico',
+        pesoKg: 2.8,
+        pertencePatrimonio: false,
+        ativo: true,
+      },
+    },
+  })
+  @ApiResponse({ status: 200, description: 'Objeto atualizado com sucesso.' })
+  @ApiResponse({ status: 400, description: 'Dados inválidos ou UUID incorreto.' })
+  @ApiResponse({ status: 404, description: 'Objeto não encontrado.' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateObjetoDto: UpdateObjetoDto,
@@ -42,6 +140,15 @@ export class ObjetosController {
   }
 
   @Delete(':id')
+  @ApiOperation({ summary: 'Excluir um objeto' })
+  @ApiParam({
+    name: 'id',
+    description: 'UUID do objeto que será excluído',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+  })
+  @ApiResponse({ status: 200, description: 'Objeto excluído com sucesso.' })
+  @ApiResponse({ status: 400, description: 'UUID inválido.' })
+  @ApiResponse({ status: 404, description: 'Objeto não encontrado.' })
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.objetosService.remove(id);
   }

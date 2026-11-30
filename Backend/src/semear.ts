@@ -38,7 +38,6 @@ async function semear() {
   console.log(`${objetos.length} objetos criados.`);
 
   console.log('Semeadura concluída com sucesso!');
-  await dataSource.destroy();
   console.log('🌱 Semeadura concluída com sucesso!');
   await AppDataSource.destroy();
 }
