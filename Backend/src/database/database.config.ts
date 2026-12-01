@@ -27,5 +27,5 @@ export const databaseConfig: TypeOrmModuleOptions = {
   ],
   migrationsRun: true,
   synchronize: false,
-  logging: true,
+  logging: process.env.NODE_ENV === 'production' ? ['error'] : true,
 };
