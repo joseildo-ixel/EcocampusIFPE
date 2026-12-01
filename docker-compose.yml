@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: ecocampus-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: senha123
+      POSTGRES_DB: ecocampus
+    ports:
+      - "5433:5432"
+    volumes:
+      - ecocampus_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ecocampus"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  ecocampus_data:

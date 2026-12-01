@@ -1,10 +1,11 @@
+
 # EcoCampusIFPE
 
 Sistema web para registrar, acompanhar e gerar métricas sobre o descarte de lixo eletrônico no campus do IFPE.
 
 ## Visão geral
 
-O EcoCampusIFPE é uma plataforma focada em otimizar a gestão de resíduos eletrônicos (insumos). Através de um Web App acessado via QR Code anexado ao coletor físico do campus, alunos e servidores podem registrar os itens descartados na hora. 
+O EcoCampusIFPE é uma plataforma focada em otimizar a gestão de resíduos eletrônicos (insumos). Através de um Web App acessado via QR Code anexado ao coletor físico do campus, alunos e servidores podem registrar os itens descartados na hora.
 
 A ideia central é substituir as rondas manuais improdutivas por um monitoramento inteligente de volume, gerar dados institucionais de reciclagem e criar uma vitrine virtual para que a comunidade Maker reaproveite peças úteis antes da destinação final.
 
@@ -13,6 +14,7 @@ A ideia central é substituir as rondas manuais improdutivas por um monitorament
 Facilitar o registro de resíduos eletrônicos, evitar o descarte de itens perigosos ou patrimoniados na lixeira comum, e fornecer alertas automatizados de capacidade para a Coordenadoria de Infraestrutura (CINFRA).
 
 ## Público-alvo
+
 O sistema atende a toda a comunidade do IFPE (alunos e servidores), bem como visitantes e público externo durante eventos no campus. Além de viabilizar o descarte correto de resíduos eletrônicos, a plataforma permite que componentes funcionais sejam mapeados e reaproveitados em novos projetos acadêmicos, de inovação e cultura maker.
 
 ## Equipe
@@ -40,20 +42,87 @@ O sistema atende a toda a comunidade do IFPE (alunos e servidores), bem como vis
 ## Como rodar o projeto localmente
 
 1. Inicie o PostgreSQL pelo Docker, se ainda não estiver ativo:
-   `docker run --name ecocampus-db -e POSTGRES_PASSWORD=senha123 -e POSTGRES_DB=ecocampus -p 5432:5432 -d postgres`
-2. Navegue até a pasta do backend: `cd Backend`
-3. Instale as dependências: `npm install`
+
+   ```bash
+   docker run --name ecocampus-db -e POSTGRES_PASSWORD=senha123 -e POSTGRES_DB=ecocampus -p 5433:5432 -d postgres
+   ```
+
+2. Navegue até a pasta do backend:
+
+   ```bash
+   cd Backend
+   ```
+
+3. Instale as dependências:
+
+   ```bash
+   npm install
+   ```
+
 4. Configure as variáveis de conexão, se necessário. No PowerShell:
+
    ```powershell
    $env:DB_HOST="127.0.0.1"
-   $env:DB_PORT="5432"
+   $env:DB_PORT="5433"
    $env:DB_USERNAME="postgres"
    $env:DB_PASSWORD="senha123"
    $env:DB_NAME="ecocampus"
    ```
-5. Inicie o servidor: `npm run start:dev`
+
+5. Inicie o servidor:
+
+   ```bash
+   npm run start:dev
+   ```
 
 As migrations pendentes são executadas na inicialização. O backend usa UUIDs nos recursos e não habilita `synchronize`; alterações no esquema devem ser versionadas em migrations.
+
+## Documentação da API (Swagger)
+
+O backend disponibiliza uma documentação interativa da API utilizando Swagger.
+
+Para acessar, primeiro inicie o servidor:
+
+```bash
+npm run start:dev
+```
+
+Com o servidor em execução, acesse pelo navegador:
+
+http://localhost:3000/api/docs
+
+A documentação permite visualizar os endpoints disponíveis, consultar os parâmetros, verificar os exemplos de JSON e executar requisições diretamente pela interface.
+
+### Como testar as rotas
+
+1. Acesse o endereço do Swagger.
+2. Escolha o módulo desejado (Usuários, Objetos, Coletores ou Descartes).
+3. Clique na rota que deseja testar.
+4. Clique em **Try it out**.
+5. Preencha os parâmetros ou o corpo JSON, quando necessário.
+6. Clique em **Execute** para enviar a requisição.
+7. Confira o código HTTP e a resposta retornada pela API.
+
+### Testes de validação
+
+Para verificar a validação dos dados, utilize os exemplos de requisições:
+
+- **HTTP 201 (Created):** envie um JSON válido em uma rota de cadastro (POST).
+- **HTTP 400 (Bad Request):** envie um JSON inválido, omitindo um campo obrigatório ou informando um valor fora das regras de validação.
+
+**Exemplo de requisição inválida para cadastro de objeto:**
+
+```json
+{
+  "nome": "",
+  "tipo": "eletronico",
+  "pesoKg": -5
+}
+```
+
+Essa requisição deve retornar HTTP 400 (Bad Request), pois contém valores que não atendem às regras de validação do DTO.
+
+O backend utiliza um ValidationPipe global para validar os dados recebidos e rejeitar propriedades que não pertencem aos DTOs.
 
 ## Exemplos de Uso (Testando o CRUD via CLI)
 
@@ -148,6 +217,7 @@ A operação de reset zera o volume atual e altera para `finalizado` o status do
 |---|---|---|
 | POST | `/descarte` | Registrar descarte |
 | GET | `/descarte` | Listar descartes |
+| GET | `/descarte/relatorio/completo` | Consultar relatório completo |
 | GET | `/descarte/:id` | Consultar descarte |
 | PATCH | `/descarte/:id` | Atualizar descarte |
 | DELETE | `/descarte/:id` | Excluir descarte |
