@@ -12,7 +12,7 @@ export class PageQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(100)
+  @Max(100) // Limite máximo de 100 registros por página
   limit = 20;
 }
 
