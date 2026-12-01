@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -18,6 +19,12 @@ import { ListDescartesQueryDto } from './dto/list-descartes-query.dto';
 import { UpdateDescarteDto } from './dto/update-descarte.dto';
 import { Descarte } from './entities/descarte.entity';
 import { DescarteStatus } from '../common/enums/descarte-status.enum';
+import { UsuarioRole } from '../common/enums/usuario-role.enum';
+
+export interface SessaoUsuario {
+  usuarioId?: string;
+  role?: UsuarioRole;
+}
 
 @Injectable()
 export class DescarteService {
@@ -27,7 +34,25 @@ export class DescarteService {
     private readonly dataSource: DataSource,
   ) {}
 
-  async create(dto: CreateDescarteDto): Promise<DescarteResponseDto> {
+  async create(
+    dto: CreateDescarteDto,
+    sessao?: SessaoUsuario,
+  ): Promise<DescarteResponseDto> {
+    if (
+      sessao?.role === UsuarioRole.USUARIO &&
+      sessao.usuarioId &&
+      dto.usuarioId !== sessao.usuarioId
+    ) {
+      throw new ForbiddenException(
+        'Você só pode registrar descartes para o seu próprio usuário',
+      );
+    }
+
+    const usuarioAlvoId =
+      sessao?.role === UsuarioRole.USUARIO && sessao.usuarioId
+        ? sessao.usuarioId
+        : dto.usuarioId;
+
     let descarteId: string;
     try {
       descarteId = await this.dataSource.transaction(async (manager) => {
@@ -37,10 +62,10 @@ export class DescarteService {
         const descartesRepo = manager.getRepository(Descarte);
         const itens = manager.getRepository(DescarteItem);
 
-        const usuario = await usuarios.findOneBy({ id: dto.usuarioId });
+        const usuario = await usuarios.findOneBy({ id: usuarioAlvoId });
         if (!usuario) {
           throw new NotFoundException(
-            `Usuário ${dto.usuarioId} não encontrado`,
+            `Usuário ${usuarioAlvoId} não encontrado`,
           );
         }
 
@@ -92,7 +117,7 @@ export class DescarteService {
           tipoResiduo: dto.tipoResiduo,
           destino: dto.destino,
           observacoes: dto.observacoes ?? null,
-          usuarioId: dto.usuarioId,
+          usuarioId: usuarioAlvoId,
           coletorId: dto.coletorId,
         });
 
@@ -124,10 +149,10 @@ export class DescarteService {
       }
       throw error;
     }
-    return this.findOne(descarteId);
+    return this.findOne(descarteId, sessao);
   }
 
-  async findAll(query: ListDescartesQueryDto) {
+  async findAll(query: ListDescartesQueryDto, sessao?: SessaoUsuario) {
     const { page, limit } = query;
     const builder = this.descartes
       .createQueryBuilder('descarte')
@@ -144,6 +169,11 @@ export class DescarteService {
     if (query.usuarioId) {
       builder.andWhere('descarte.usuarioId = :usuarioId', {
         usuarioId: query.usuarioId,
+      });
+    }
+    if (sessao?.role === UsuarioRole.USUARIO && sessao.usuarioId) {
+      builder.andWhere('descarte.usuarioId = :sessaoUsuarioId', {
+        sessaoUsuarioId: sessao.usuarioId,
       });
     }
     if (query.coletorId) {
@@ -164,9 +194,17 @@ export class DescarteService {
     );
   }
 
-  async findOne(id: string): Promise<DescarteResponseDto> {
+  async findOne(
+    id: string,
+    sessao?: SessaoUsuario,
+  ): Promise<DescarteResponseDto> {
+    const where =
+      sessao?.role === UsuarioRole.USUARIO && sessao.usuarioId
+        ? { id, usuarioId: sessao.usuarioId }
+        : { id };
+
     const descarte = await this.descartes.findOne({
-      where: { id },
+      where,
       relations: { itens: { objeto: true } },
     });
     if (!descarte) {
@@ -178,11 +216,17 @@ export class DescarteService {
   async update(
     id: string,
     dto: UpdateDescarteDto,
+    sessao?: SessaoUsuario,
   ): Promise<DescarteResponseDto> {
     await this.dataSource.transaction(async (manager) => {
       const descartes = manager.getRepository(Descarte);
+      const where =
+        sessao?.role === UsuarioRole.USUARIO && sessao.usuarioId
+          ? { id, usuarioId: sessao.usuarioId }
+          : { id };
+
       const descarte = await descartes.findOne({
-        where: { id },
+        where,
         lock: { mode: 'pessimistic_write' },
       });
       if (!descarte) {
@@ -221,14 +265,22 @@ export class DescarteService {
       }
       await descartes.save(descartes.merge(descarte, dto));
     });
-    return this.findOne(id);
+    return this.findOne(id, sessao);
   }
 
-  async remove(id: string): Promise<{ id: string; deleted: true }> {
+  async remove(
+    id: string,
+    sessao?: SessaoUsuario,
+  ): Promise<{ id: string; deleted: true }> {
     await this.dataSource.transaction(async (manager) => {
       const descartes = manager.getRepository(Descarte);
+      const where =
+        sessao?.role === UsuarioRole.USUARIO && sessao.usuarioId
+          ? { id, usuarioId: sessao.usuarioId }
+          : { id };
+
       const descarte = await descartes.findOne({
-        where: { id },
+        where,
         lock: { mode: 'pessimistic_write' },
       });
       if (!descarte) {
@@ -279,17 +331,21 @@ export class DescarteService {
       })),
     };
   }
-  async gerarRelatorioCompleto(): Promise<Descarte[]> {
-    return await this.descartes
+
+  async gerarRelatorioCompleto(sessao?: SessaoUsuario): Promise<Descarte[]> {
+    const builder = this.descartes
       .createQueryBuilder('descarte')
-      // Traz os itens do descarte e os detalhes físicos dos objetos
       .leftJoinAndSelect('descarte.itens', 'item')
       .leftJoinAndSelect('item.objeto', 'objeto')
-      // Traz os dados do usuário que fez o descarte
       .leftJoinAndSelect('descarte.usuario', 'usuario')
-      // Traz os dados do coletor que recebeu o descarte
-      .leftJoinAndSelect('descarte.coletor', 'coletor')
-      .orderBy('descarte.dataCriacao', 'DESC')
-      .getMany();
+      .leftJoinAndSelect('descarte.coletor', 'coletor');
+
+    if (sessao?.role === UsuarioRole.USUARIO && sessao.usuarioId) {
+      builder.andWhere('descarte.usuarioId = :sessaoUsuarioId', {
+        sessaoUsuarioId: sessao.usuarioId,
+      });
+    }
+
+    return await builder.orderBy('descarte.dataCriacao', 'DESC').getMany();
   }
 }

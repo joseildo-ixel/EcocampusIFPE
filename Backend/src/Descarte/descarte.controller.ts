@@ -8,6 +8,7 @@ import {
   Patch,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
 
 import {
@@ -19,7 +20,7 @@ import {
   ApiBody,
 } from '@nestjs/swagger';
 
-import { DescarteService } from './descarte.service';
+import { DescarteService, SessaoUsuario } from './descarte.service';
 import { CreateDescarteDto } from './dto/create-descarte.dto';
 import { UpdateDescarteDto } from './dto/update-descarte.dto';
 import { ListDescartesQueryDto } from './dto/list-descartes-query.dto';
@@ -52,8 +53,8 @@ export class DescarteController {
   })
   @ApiResponse({ status: 201, description: 'Descarte cadastrado com sucesso.' })
   @ApiResponse({ status: 400, description: 'Dados inválidos.' })
-  create(@Body() dto: CreateDescarteDto) {
-    return this.descarteService.create(dto);
+  create(@Body() dto: CreateDescarteDto, @Req() req: { session?: SessaoUsuario }) {
+    return this.descarteService.create(dto, req.session);
   }
 
   @Get()
@@ -102,8 +103,8 @@ export class DescarteController {
     description: 'Lista de descartes retornada com sucesso.',
   })
   @ApiResponse({ status: 400, description: 'Parâmetros de consulta inválidos.' })
-  findAll(@Query() query: ListDescartesQueryDto) {
-    return this.descarteService.findAll(query);
+  findAll(@Query() query: ListDescartesQueryDto, @Req() req: { session?: SessaoUsuario }) {
+    return this.descarteService.findAll(query, req.session);
   }
 
   @Get('relatorio/completo')
@@ -119,8 +120,8 @@ export class DescarteController {
     status: 500,
     description: 'Erro interno ao gerar o relatório.',
   })
-  gerarRelatorioCompleto() {
-    return this.descarteService.gerarRelatorioCompleto();
+  gerarRelatorioCompleto(@Req() req: { session?: SessaoUsuario }) {
+    return this.descarteService.gerarRelatorioCompleto(req.session);
   }
 
   @Get(':id')
@@ -133,8 +134,8 @@ export class DescarteController {
   @ApiResponse({ status: 200, description: 'Descarte encontrado com sucesso.' })
   @ApiResponse({ status: 400, description: 'ID inválido.' })
   @ApiResponse({ status: 404, description: 'Descarte não encontrado.' })
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.descarteService.findOne(id);
+  findOne(@Param('id', ParseUUIDPipe) id: string, @Req() req: { session?: SessaoUsuario }) {
+    return this.descarteService.findOne(id, req.session);
   }
 
   @Patch(':id')
@@ -161,8 +162,9 @@ export class DescarteController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateDescarteDto,
+    @Req() req: { session?: SessaoUsuario }
   ) {
-    return this.descarteService.update(id, dto);
+    return this.descarteService.update(id, dto, req.session);
   }
 
   @Delete(':id')
@@ -175,7 +177,7 @@ export class DescarteController {
   @ApiResponse({ status: 200, description: 'Descarte excluído com sucesso.' })
   @ApiResponse({ status: 400, description: 'UUID inválido.' })
   @ApiResponse({ status: 404, description: 'Descarte não encontrado.' })
-  remove(@Param('id', ParseUUIDPipe) id: string) {
-    return this.descarteService.remove(id);
+  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: { session?: SessaoUsuario }) {
+    return this.descarteService.remove(id, req.session);
   }
 }
