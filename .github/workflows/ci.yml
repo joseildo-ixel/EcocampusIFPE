@@ -1,0 +1,76 @@
+﻿name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - feat/testes-ci
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend - Testes e validações
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: senha123
+          POSTGRES_DB: ecocampus
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ecocampus"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    defaults:
+      run:
+        working-directory: Backend
+
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: senha123
+      DB_NAME: ecocampus
+
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Backend/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Executar lint
+        run: npm run lint
+
+      - name: Compilar aplicação
+        run: npm run build
+
+      - name: Executar migrations
+        run: npm run migration:run
+
+      - name: Verificar migrations
+        run: npm run migration:check
+
+      - name: Executar testes unitários
+        run: npm test
+
+      - name: Executar testes E2E
+        run: npm run test:e2e

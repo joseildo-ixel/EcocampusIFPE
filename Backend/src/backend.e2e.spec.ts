@@ -1,5 +1,6 @@
-import { ValidationPipe } from '@nestjs/common';
+import { configurarApp } from './configurar-app';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DataSource } from 'typeorm';
 import { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -10,7 +11,7 @@ import { Objeto } from './objetos/entities/objeto.entity';
 import { Usuario } from './usuario/entities/usuario.entity';
 
 describe('EcoCampus API (PostgreSQL)', () => {
-  let app: Awaited<ReturnType<typeof NestFactory.create>>;
+  let app: NestExpressApplication;
   let baseUrl: string;
   const ids: {
     usuario?: string;
@@ -22,6 +23,7 @@ describe('EcoCampus API (PostgreSQL)', () => {
     archiveDisposal?: string;
   } = {};
 
+  const suffix = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   async function request<T>(
     path: string,
     method = 'GET',
@@ -39,15 +41,11 @@ describe('EcoCampus API (PostgreSQL)', () => {
   }
 
   beforeAll(async () => {
-    app = await NestFactory.create(AppModule, { logger: false });
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
-    await app.listen(0, '127.0.0.1');
+    app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false });
+
+    configurarApp(app);
+
+   await app.listen(0, '127.0.0.1');
     const address = app.getHttpServer().address() as AddressInfo;
     baseUrl = `http://127.0.0.1:${address.port}`;
   }, 30000);
@@ -55,34 +53,43 @@ describe('EcoCampus API (PostgreSQL)', () => {
   afterAll(async () => {
     if (app) {
       const dataSource = app.get(DataSource);
+
+    // Primeiro, remover todos os descartes vinculados ao usuário.
       if (ids.descarte) {
         await dataSource.getRepository(Descarte).delete(ids.descarte);
       }
+
       if (ids.activeDisposal) {
         await dataSource.getRepository(Descarte).delete(ids.activeDisposal);
       }
+
       if (ids.archiveDisposal) {
         await dataSource.getRepository(Descarte).delete(ids.archiveDisposal);
       }
+
+    // Depois, remover os registros independentes.
       if (ids.usuario) {
         await dataSource.getRepository(Usuario).delete(ids.usuario);
       }
+
       if (ids.coletor) {
         await dataSource.getRepository(Coletor).delete(ids.coletor);
       }
+
       if (ids.archiveCollector) {
         await dataSource.getRepository(Coletor).delete(ids.archiveCollector);
       }
+
       if (ids.objeto) {
         await dataSource.getRepository(Objeto).delete(ids.objeto);
       }
+
       await app.close();
     }
   });
 
-  it('persists CRUD, relations, filters, validation, and collector capacity', async () => {
-    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
+  it('valida criação e segurança dos usuários', async () => {
     const invalidUser = await request('/usuarios', 'POST', {
       nome: '',
       email: 'invalido',
@@ -130,6 +137,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
     });
     expect(duplicateUser.status).toBe(409);
 
+  }, 15000);
+
+  it('cria e lista coletores', async () => {
     const createdCollector = await request<{ id: string }>(
       '/api/coletor',
       'POST',
@@ -143,6 +153,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
     }>('/api/coletor?localizacao=Bloco');
     expect(collectorList.body.data.map(({ id }) => id)).toContain(ids.coletor);
 
+  }, 15000);
+
+  it('impede descarte em coletor inativo', async () => {
     const inactiveCollector = await request<{ id: string }>(
       '/api/coletor',
       'POST',
@@ -179,6 +192,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
         'DELETE',
       )).status,
     ).toBe(200);
+  }, 15000);
+
+  it('cria objeto', async () => {
     const createdObject = await request<{ id: string }>(
       '/objetos',
       'POST',
@@ -192,6 +208,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
     expect(createdObject.status).toBe(201);
     ids.objeto = createdObject.body.id;
 
+  }, 15000);
+
+  it('valida objeto inativo e rejeita descarte', async () => {
     const inactiveObject = await request<{ id: string }>(
       '/objetos',
       'POST',
@@ -224,7 +243,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
     }>(`/api/coletor/${ids.coletor}`);
 
     expect(collectorAfterInactiveObject.body.volumeAtual).toBe(0);
+  }, 15000);
 
+  it('valida objetos, paginação e usuário inexistente', async () => {
     const objectList = await request<{
       data: Array<{ id: string; pesoKg: number }>;
     }>('/objetos?tipo=eletrônico&ativo=true&limit=1');
@@ -243,6 +264,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
     });
     expect(missingUserDisposal.status).toBe(404);
 
+  }, 15000);
+
+  it('impede itens duplicados no descarte', async () => {
     const disposalWithDuplicateObjects = await request(
       '/descarte',
       'POST',
@@ -266,6 +290,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
 
     expect(collectorAfterDuplicateObjects.body.volumeAtual).toBe(0);
 
+  }, 15000);
+
+  it('cria descarte e atualiza volume do coletor', async () => {
     const createdDisposal = await request<{
       id: string;
       itens: Array<{ objetoId: string; quantidade: number }>;
@@ -299,6 +326,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
     expect(disposalList.body.data.map(({ id }) => id)).toContain(ids.descarte);
     expect(disposalList.body.meta.total).toBeGreaterThanOrEqual(1);
 
+  }, 15000);
+
+  it('atualiza usuário, objeto e coletor', async () => {
     const updatedUser = await request<{ nome: string }>(
       `/usuarios/${ids.usuario}`,
       'PATCH',
@@ -323,6 +353,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
     expect(updatedCollector.status).toBe(200);
     expect(updatedCollector.body.localizacao).toBe('Bloco B');
 
+  }, 15000);
+
+  it('valida limites de capacidade e peso', async () => {
     const capacityTooSmall = await request(
       `/api/coletor/${ids.coletor}`,
       'PATCH',
@@ -356,6 +389,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
 
     expect(collectorAfterRejectedUpdate.body.volumeAtual).toBe(2);
 
+  }, 15000);
+
+  it('atualiza descarte e cria descarte ativo', async () => {
     const updatedDisposal = await request<{ status: string; pesoKg: number }>(
       `/descarte/${ids.descarte}`,
       'PATCH',
@@ -378,7 +414,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
     );
     expect(activeDisposal.status).toBe(201);
     ids.activeDisposal = activeDisposal.body.id;
+  }, 15000);
 
+  it('remove descarte e atualiza volume', async () => {
     const collectorBeforeActiveDisposalDelete = await request<{
       volumeAtual: number;
     }>(`/api/coletor/${ids.coletor}`);
@@ -396,7 +434,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
     }>(`/api/coletor/${ids.coletor}`);
 
     expect(collectorAfterActiveDisposalDelete.body.volumeAtual).toBe(3);
+  }, 15000);
 
+  it('impede exclusão de objeto e usuário com histórico', async () => {
     const objectInUse = await request(`/objetos/${ids.objeto}`, 'DELETE');
     expect(objectInUse.status).toBe(409);
 
@@ -406,6 +446,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
     );
     expect(userWithHistory.status).toBe(409);
 
+  }, 15000);
+
+  it('reseta coletor e finaliza descarte', async () => {
     const resetCollector = await request<{ volumeAtual: number }>(
       `/api/coletor/${ids.coletor}/reset`,
       'POST',
@@ -421,7 +464,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
       (await request(`/descarte/${ids.descarte}`, 'DELETE')).status,
     ).toBe(200);
     ids.descarte = undefined;
+  }, 15000);
 
+  it('cria coletor de arquivo', async () => {
     const archiveCollector = await request<{ id: string }>(
       '/api/coletor',
       'POST',
@@ -429,7 +474,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
     );
     expect(archiveCollector.status).toBe(201);
     ids.archiveCollector = archiveCollector.body.id;
+  }, 15000);
 
+  it('cria descarte para testar exclusão de coletor', async () => {
     const archiveDisposal = await request<{ id: string }>(
       '/descarte',
       'POST',
@@ -443,7 +490,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
     );
     expect(archiveDisposal.status).toBe(201);
     ids.archiveDisposal = archiveDisposal.body.id;
+  }, 15000);
 
+  it('preserva descarte ao excluir coletor', async () => {
     expect(
       (await request(`/api/coletor/${ids.archiveCollector}`, 'DELETE')).status,
     ).toBe(200);
@@ -456,7 +505,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
       (await request(`/descarte/${ids.archiveDisposal}`, 'DELETE')).status,
     ).toBe(200);
     ids.archiveDisposal = undefined;
+  }, 15000);
 
+  it('remove registros de teste', async () => {
     expect(
       (await request(`/objetos/${ids.objeto}`, 'DELETE')).status,
     ).toBe(200);
@@ -469,5 +520,5 @@ describe('EcoCampus API (PostgreSQL)', () => {
       (await request(`/usuarios/${ids.usuario}`, 'DELETE')).status,
     ).toBe(200);
     ids.usuario = undefined;
-  }, 30000);
+  }, 15000);
 });
