@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { randomBytes, scrypt } from 'node:crypto';
+import * as argon2 from 'argon2';
 import { Repository } from 'typeorm';
 import { createPageResponse } from '../common/dto/page-query.dto';
 import {
@@ -17,19 +17,6 @@ import { UpdateUsuarioDto } from './dto/update-usuario.dto';
 import { UsuarioResponseDto } from './dto/usuario-response.dto';
 import { Usuario } from './entities/usuario.entity';
 
-function hashPassword(password: string): Promise<string> {
-  const salt = randomBytes(16).toString('hex');
-  return new Promise((resolve, reject) => {
-    scrypt(password, salt, 64, (error, derivedKey) => {
-      if (error) {
-        reject(error);
-        return;
-      }
-      resolve(`${salt}:${derivedKey.toString('hex')}`);
-    });
-  });
-}
-
 @Injectable()
 export class UsuariosService {
   constructor(
@@ -38,10 +25,11 @@ export class UsuariosService {
   ) {}
 
   async create(dto: CreateUsuarioDto): Promise<UsuarioResponseDto> {
-    const senha = await hashPassword(dto.senha);
+    const { senha, ...dadosUsuario } = dto;
+    const senhaHash = await argon2.hash(senha);
     try {
       const usuario = await this.usuarios.save(
-        this.usuarios.create({ ...dto, senha }),
+        this.usuarios.create({ ...dadosUsuario, senhaHash }),
       );
       return this.toResponse(usuario);
     } catch (error) {
@@ -104,9 +92,10 @@ export class UsuariosService {
       throw new NotFoundException(`Usuário ${id} não encontrado`);
     }
 
-    const updates = { ...dto };
-    if (updates.senha) {
-      updates.senha = await hashPassword(updates.senha);
+    const { senha, ...dadosAtualizacao } = dto;
+    const updates: Partial<Usuario> = { ...dadosAtualizacao };
+    if (senha) {
+      updates.senhaHash = await argon2.hash(senha);
     }
 
     try {
