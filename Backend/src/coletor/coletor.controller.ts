@@ -18,13 +18,19 @@ import {
   ApiParam,
   ApiBody,
   ApiQuery,
+  ApiCookieAuth,
 } from '@nestjs/swagger';
+import { UseGuards } from '@nestjs/common';
 
 import { ColetorService } from './coletor.service';
 import { CreateColetorDto } from './dto/create-coletor.dto';
 import { UpdateColetorDto } from './dto/update-coletor.dto';
 import { ListColetoresQueryDto } from './dto/list-coletores-query.dto';
 import { AddColetorVolumeDto } from './dto/add-coletor-volume.dto';
+import { AutenticadoGuard } from '../auth/autenticado.guard';
+import { PapeisGuard } from '../auth/papeis.guard';
+import { Papeis } from '../auth/papeis.decorator';
+import { UsuarioRole } from '../common/enums/usuario-role.enum';
 
 @ApiTags('Coletores')
 @Controller('api/coletor')
@@ -32,6 +38,9 @@ export class ColetorController {
   constructor(private readonly coletorService: ColetorService) {}
 
   @Post()
+  @UseGuards(AutenticadoGuard, PapeisGuard)
+  @Papeis(UsuarioRole.ADMIN, UsuarioRole.COLETOR)
+  @ApiCookieAuth()
   @ApiOperation({ summary: 'Cadastrar um novo coletor' })
   @ApiBody({
     schema: {
@@ -44,6 +53,8 @@ export class ColetorController {
   })
   @ApiResponse({ status: 201, description: 'Coletor cadastrado com sucesso.' })
   @ApiResponse({ status: 400, description: 'Dados inválidos.' })
+  @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })
+  @ApiResponse({ status: 403, description: 'Operação restrita a administrador ou coletor.' })
   create(@Body() createColetorDto: CreateColetorDto) {
     return this.coletorService.create(createColetorDto);
   }
@@ -97,6 +108,9 @@ export class ColetorController {
   }
 
   @Patch(':id')
+  @UseGuards(AutenticadoGuard, PapeisGuard)
+  @Papeis(UsuarioRole.ADMIN, UsuarioRole.COLETOR)
+  @ApiCookieAuth()
   @ApiOperation({ summary: 'Atualizar dados de um coletor' })
   @ApiParam({
     name: 'id',
@@ -115,6 +129,8 @@ export class ColetorController {
   @ApiResponse({ status: 200, description: 'Coletor atualizado com sucesso.' })
   @ApiResponse({ status: 400, description: 'Dados inválidos ou UUID incorreto.' })
   @ApiResponse({ status: 404, description: 'Coletor não encontrado.' })
+  @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })
+  @ApiResponse({ status: 403, description: 'Operação restrita a administrador ou coletor.' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateColetorDto,
@@ -123,6 +139,9 @@ export class ColetorController {
   }
 
   @Delete(':id')
+  @UseGuards(AutenticadoGuard, PapeisGuard)
+  @Papeis(UsuarioRole.ADMIN)
+  @ApiCookieAuth()
   @ApiOperation({ summary: 'Excluir um coletor' })
   @ApiParam({
     name: 'id',
@@ -132,11 +151,16 @@ export class ColetorController {
   @ApiResponse({ status: 200, description: 'Coletor excluído com sucesso.' })
   @ApiResponse({ status: 400, description: 'UUID inválido.' })
   @ApiResponse({ status: 404, description: 'Coletor não encontrado.' })
+  @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })
+  @ApiResponse({ status: 403, description: 'Apenas administradores podem excluir coletores.' })
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.coletorService.remove(id);
   }
 
   @Post(':id/atualizar')
+  @UseGuards(AutenticadoGuard, PapeisGuard)
+  @Papeis(UsuarioRole.ADMIN, UsuarioRole.COLETOR)
+  @ApiCookieAuth()
   @ApiOperation({ summary: 'Adicionar volume ao coletor' })
   @ApiParam({
     name: 'id',
@@ -153,6 +177,8 @@ export class ColetorController {
   @ApiResponse({ status: 201, description: 'Volume atualizado com sucesso.' })
   @ApiResponse({ status: 400, description: 'Volume inválido ou UUID incorreto.' })
   @ApiResponse({ status: 404, description: 'Coletor não encontrado.' })
+  @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })
+  @ApiResponse({ status: 403, description: 'Operação restrita a administrador ou coletor.' })
   atualizarVolume(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AddColetorVolumeDto,
@@ -161,6 +187,9 @@ export class ColetorController {
   }
 
   @Post(':id/reset')
+  @UseGuards(AutenticadoGuard, PapeisGuard)
+  @Papeis(UsuarioRole.ADMIN, UsuarioRole.COLETOR)
+  @ApiCookieAuth()
   @ApiOperation({ summary: 'Zerar o volume atual do coletor' })
   @ApiParam({
     name: 'id',
@@ -170,6 +199,8 @@ export class ColetorController {
   @ApiResponse({ status: 201, description: 'Volume do coletor zerado com sucesso.' })
   @ApiResponse({ status: 400, description: 'UUID inválido.' })
   @ApiResponse({ status: 404, description: 'Coletor não encontrado.' })
+  @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })
+  @ApiResponse({ status: 403, description: 'Operação restrita a administrador ou coletor.' })
   resetar(@Param('id', ParseUUIDPipe) id: string) {
     return this.coletorService.resetar(id);
   }

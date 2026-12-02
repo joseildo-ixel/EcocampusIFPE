@@ -2,6 +2,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as argon2 from 'argon2';
@@ -16,6 +17,12 @@ import { ListUsuariosQueryDto } from './dto/list-usuarios-query.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
 import { UsuarioResponseDto } from './dto/usuario-response.dto';
 import { Usuario } from './entities/usuario.entity';
+import { UsuarioRole } from '../common/enums/usuario-role.enum';
+
+export interface SessaoUsuario {
+  usuarioId?: string;
+  role?: UsuarioRole;
+}
 
 @Injectable()
 export class UsuariosService {
@@ -29,7 +36,7 @@ export class UsuariosService {
     const senhaHash = await argon2.hash(senha);
     try {
       const usuario = await this.usuarios.save(
-        this.usuarios.create({ ...dadosUsuario, senhaHash }),
+        this.usuarios.create({ ...dadosUsuario, role: UsuarioRole.USUARIO, senhaHash }),
       );
       return this.toResponse(usuario);
     } catch (error) {
@@ -86,7 +93,23 @@ export class UsuariosService {
   async update(
     id: string,
     dto: UpdateUsuarioDto,
+    sessao?: SessaoUsuario,
   ): Promise<UsuarioResponseDto> {
+    if (
+      sessao?.role !== UsuarioRole.ADMIN &&
+      sessao?.usuarioId &&
+      sessao.usuarioId !== id
+    ) {
+      throw new ForbiddenException('Você só pode alterar o seu próprio usuário');
+    }
+    if (
+      sessao?.role !== UsuarioRole.ADMIN &&
+      (dto.role !== undefined || dto.ativo !== undefined)
+    ) {
+      throw new ForbiddenException(
+        'Você não pode alterar seu papel ou situação de atividade',
+      );
+    }
     const usuario = await this.usuarios.findOneBy({ id });
     if (!usuario) {
       throw new NotFoundException(`Usuário ${id} não encontrado`);

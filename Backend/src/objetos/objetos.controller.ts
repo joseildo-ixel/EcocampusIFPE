@@ -18,12 +18,18 @@ import {
   ApiParam,
   ApiBody,
   ApiQuery,
+  ApiCookieAuth,
 } from '@nestjs/swagger';
+import { UseGuards } from '@nestjs/common';
 
 import { ObjetosService } from './objetos.service';
 import { CreateObjetoDto } from './dto/create-objeto.dto';
 import { UpdateObjetoDto } from './dto/update-objeto.dto';
 import { ListObjetosQueryDto } from './dto/list-objetos-query.dto';
+import { AutenticadoGuard } from '../auth/autenticado.guard';
+import { PapeisGuard } from '../auth/papeis.guard';
+import { Papeis } from '../auth/papeis.decorator';
+import { UsuarioRole } from '../common/enums/usuario-role.enum';
 
 @ApiTags('Objetos')
 @Controller('objetos')
@@ -31,6 +37,9 @@ export class ObjetosController {
   constructor(private readonly objetosService: ObjetosService) {}
 
   @Post()
+  @UseGuards(AutenticadoGuard, PapeisGuard)
+  @Papeis(UsuarioRole.ADMIN)
+  @ApiCookieAuth()
   @ApiOperation({ summary: 'Cadastrar um novo objeto' })
   @ApiBody({
     schema: {
@@ -46,6 +55,8 @@ export class ObjetosController {
   })
   @ApiResponse({ status: 201, description: 'Objeto cadastrado com sucesso.' })
   @ApiResponse({ status: 400, description: 'Dados inválidos.' })
+  @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })
+  @ApiResponse({ status: 403, description: 'Apenas administradores podem cadastrar objetos.' })
   create(@Body() createObjetoDto: CreateObjetoDto) {
     return this.objetosService.create(createObjetoDto);
   }
@@ -111,6 +122,9 @@ export class ObjetosController {
   }
 
   @Patch(':id')
+  @UseGuards(AutenticadoGuard, PapeisGuard)
+  @Papeis(UsuarioRole.ADMIN)
+  @ApiCookieAuth()
   @ApiOperation({ summary: 'Atualizar dados de um objeto' })
   @ApiParam({
     name: 'id',
@@ -132,6 +146,8 @@ export class ObjetosController {
   @ApiResponse({ status: 200, description: 'Objeto atualizado com sucesso.' })
   @ApiResponse({ status: 400, description: 'Dados inválidos ou UUID incorreto.' })
   @ApiResponse({ status: 404, description: 'Objeto não encontrado.' })
+  @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })
+  @ApiResponse({ status: 403, description: 'Apenas administradores podem atualizar objetos.' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateObjetoDto: UpdateObjetoDto,
@@ -140,6 +156,9 @@ export class ObjetosController {
   }
 
   @Delete(':id')
+  @UseGuards(AutenticadoGuard, PapeisGuard)
+  @Papeis(UsuarioRole.ADMIN)
+  @ApiCookieAuth()
   @ApiOperation({ summary: 'Excluir um objeto' })
   @ApiParam({
     name: 'id',
@@ -149,6 +168,8 @@ export class ObjetosController {
   @ApiResponse({ status: 200, description: 'Objeto excluído com sucesso.' })
   @ApiResponse({ status: 400, description: 'UUID inválido.' })
   @ApiResponse({ status: 404, description: 'Objeto não encontrado.' })
+  @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })
+  @ApiResponse({ status: 403, description: 'Apenas administradores podem excluir objetos.' })
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.objetosService.remove(id);
   }

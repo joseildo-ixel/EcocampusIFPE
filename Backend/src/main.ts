@@ -5,6 +5,10 @@ import { AppModule } from './app.module';
 import { configurarApp } from './configurar-app';
 
 async function bootstrap() {
+  if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
+    throw new Error('SESSION_SECRET deve ser configurado em produção');
+  }
+
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   app.use(

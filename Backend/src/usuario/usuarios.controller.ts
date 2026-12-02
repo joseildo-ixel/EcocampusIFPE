@@ -19,12 +19,19 @@ import {
   ApiParam,
   ApiBody,
   ApiQuery,
+  ApiCookieAuth,
 } from '@nestjs/swagger';
+import { UseGuards, Req, ForbiddenException } from '@nestjs/common';
+import type { Request } from 'express';
 
 import { UsuariosService } from './usuarios.service';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
 import { ListUsuariosQueryDto } from './dto/list-usuarios-query.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
+import { AutenticadoGuard } from '../auth/autenticado.guard';
+import { PapeisGuard } from '../auth/papeis.guard';
+import { Papeis } from '../auth/papeis.decorator';
+import { UsuarioRole } from '../common/enums/usuario-role.enum';
 
 @ApiTags('Usuários')
 @Controller('usuarios')
@@ -54,6 +61,9 @@ export class UsuariosController {
   }
 
   @Get()
+  @UseGuards(AutenticadoGuard, PapeisGuard)
+  @Papeis(UsuarioRole.ADMIN)
+  @ApiCookieAuth()
   @ApiOperation({
     summary: 'Listar usuários com filtros e paginação',
   })
@@ -96,11 +106,15 @@ export class UsuariosController {
   })
   @ApiResponse({ status: 200, description: 'Lista de usuários retornada com sucesso.' })
   @ApiResponse({ status: 400, description: 'Parâmetros de consulta inválidos.' })
+  @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })
+  @ApiResponse({ status: 403, description: 'Apenas administradores podem listar usuários.' })
   findAll(@Query() query: ListUsuariosQueryDto) {
     return this.usuariosService.findAll(query);
   }
 
   @Get(':id')
+  @UseGuards(AutenticadoGuard)
+  @ApiCookieAuth()
   @ApiOperation({ summary: 'Buscar usuário pelo ID' })
   @ApiParam({
     name: 'id',
@@ -110,11 +124,18 @@ export class UsuariosController {
   @ApiResponse({ status: 200, description: 'Usuário encontrado com sucesso.' })
   @ApiResponse({ status: 400, description: 'ID inválido.' })
   @ApiResponse({ status: 404, description: 'Usuário não encontrado.' })
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
+  @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })
+  @ApiResponse({ status: 403, description: 'Usuário comum só pode consultar o próprio cadastro.' })
+  findOne(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    if (req.session.role !== UsuarioRole.ADMIN && req.session.usuarioId !== id) {
+      throw new ForbiddenException('Você só pode consultar o seu próprio usuário');
+    }
     return this.usuariosService.findOne(id);
   }
 
   @Patch(':id')
+  @UseGuards(AutenticadoGuard)
+  @ApiCookieAuth()
   @ApiOperation({ summary: 'Atualizar dados de um usuário' })
   @ApiParam({
     name: 'id',
@@ -135,14 +156,20 @@ export class UsuariosController {
   @ApiResponse({ status: 200, description: 'Usuário atualizado com sucesso.' })
   @ApiResponse({ status: 400, description: 'Dados inválidos ou UUID incorreto.' })
   @ApiResponse({ status: 404, description: 'Usuário não encontrado.' })
+  @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })
+  @ApiResponse({ status: 403, description: 'Papel, situação ou usuário não autorizado.' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateUsuarioDto,
+    @Req() req: Request,
   ) {
-    return this.usuariosService.update(id, dto);
+    return this.usuariosService.update(id, dto, req.session);
   }
 
   @Delete(':id')
+  @UseGuards(AutenticadoGuard, PapeisGuard)
+  @Papeis(UsuarioRole.ADMIN)
+  @ApiCookieAuth()
   @ApiOperation({ summary: 'Excluir um usuário' })
   @ApiParam({
     name: 'id',
@@ -152,6 +179,8 @@ export class UsuariosController {
   @ApiResponse({ status: 200, description: 'Usuário excluído com sucesso.' })
   @ApiResponse({ status: 400, description: 'UUID inválido.' })
   @ApiResponse({ status: 404, description: 'Usuário não encontrado.' })
+  @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })
+  @ApiResponse({ status: 403, description: 'Apenas administradores podem excluir usuários.' })
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.usuariosService.remove(id);
   }

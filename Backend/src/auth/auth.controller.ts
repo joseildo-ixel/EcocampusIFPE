@@ -13,6 +13,13 @@ import {
 import type { Request, Response } from 'express';
 import { IsEmail, IsString, MinLength } from 'class-validator';
 import { AuthService, UsuarioAutenticado } from './auth.service';
+import {
+  ApiCookieAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+  ApiBody,
+} from '@nestjs/swagger';
 
 class CredenciaisDto {
   @IsEmail()
@@ -23,11 +30,24 @@ class CredenciaisDto {
   senha: string;
 }
 
+@ApiTags('Autenticação')
 @Controller('api/sessao')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post()
+  @ApiOperation({ summary: 'Criar sessão por e-mail e senha' })
+  @ApiBody({
+    schema: {
+      example: {
+        email: 'usuario@ecocampusifpe.local',
+        senha: 'Senha descartável',
+      },
+    },
+  })
+  @ApiResponse({ status: 200, description: 'Login realizado; cookie sid criado.' })
+  @ApiResponse({ status: 400, description: 'Credenciais em formato inválido.' })
+  @ApiResponse({ status: 401, description: 'Credenciais inválidas ou usuário inativo.' })
   @HttpCode(HttpStatus.OK)
   async criarSessao(
     @Body() credenciais: CredenciaisDto,
@@ -54,6 +74,10 @@ export class AuthController {
   }
 
   @Get()
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Consultar a sessão atual' })
+  @ApiResponse({ status: 200, description: 'Dados do usuário ativo da sessão.' })
+  @ApiResponse({ status: 401, description: 'Sessão ausente ou usuário inativo.' })
   async obterSessao(@Req() req: Request): Promise<UsuarioAutenticado> {
     const usuarioId = req.session?.usuarioId;
     if (!usuarioId) {
@@ -64,6 +88,9 @@ export class AuthController {
   }
 
   @Delete()
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Encerrar a sessão atual' })
+  @ApiResponse({ status: 204, description: 'Sessão destruída e cookie sid removido.' })
   @HttpCode(HttpStatus.NO_CONTENT)
   async encerrarSessao(
     @Req() req: Request,

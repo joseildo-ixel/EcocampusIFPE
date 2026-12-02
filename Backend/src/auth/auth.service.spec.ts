@@ -21,6 +21,7 @@ describe('AuthService', () => {
   let repository: {
     createQueryBuilder: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
+    findOneBy: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
@@ -40,6 +41,7 @@ describe('AuthService', () => {
     repository = {
       createQueryBuilder: vi.fn().mockReturnValue(queryBuilder),
       save: vi.fn().mockImplementation(async (entidade) => entidade),
+      findOneBy: vi.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -95,5 +97,18 @@ describe('AuthService', () => {
       status: 401,
       response: { message: 'E-mail ou senha inválidos' },
     });
+  });
+
+  it('rejeita usuário inativo e sessão de usuário inexistente', async () => {
+    usuario.senhaHash = await argon2.hash('SenhaSegura123');
+    usuario.ativo = false;
+    await expect(
+      service.autenticar(usuario.email, 'SenhaSegura123'),
+    ).rejects.toMatchObject({ status: 401 });
+
+    repository.findOneBy.mockResolvedValueOnce(null);
+    await expect(
+      service.buscarUsuarioAtivo(usuario.id),
+    ).rejects.toMatchObject({ status: 401 });
   });
 });

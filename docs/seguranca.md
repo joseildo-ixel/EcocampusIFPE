@@ -6,7 +6,7 @@ Este documento apresenta os principais dados tratados pelo EcoCampusIFPE, os ris
 
 O sistema permite registrar e acompanhar o descarte de resíduos no campus, armazenando informações de usuários, coletores, objetos e descartes.
 
-**Status:** documentação elaborada com base na implementação disponível na branch `docs/seguranca-swagger`. Os controles de autenticação e autorização ainda dependem da integração da implementação de sessão.
+**Status:** documentação revisada com base na integração disponível na branch `docs/seguranca-swagger`. Os controles de sessão, Argon2 e autorização estão implementados; persistência distribuída da sessão e capturas visuais permanecem pendências.
 
 ## 2. Mapa de dados
 
@@ -49,6 +49,10 @@ Na implementação analisada, foram identificados os seguintes controles:
 
 - **UUID:** as entidades utilizam identificadores UUID, evitando a exposição de identificadores numéricos sequenciais.
 - **Proteção do campo de senha:** a propriedade `senha` da entidade `Usuario` utiliza `select: false`.
+- **Argon2:** novas senhas e senhas alteradas são armazenadas como hash Argon2. Hashes antigos em Scrypt são migrados após autenticação válida.
+- **Sessão:** `express-session` utiliza o cookie `sid`, `httpOnly`, `SameSite=lax`, regeneração após login e destruição após logout.
+- **Validação de sessão:** o guard verifica se o usuário da sessão continua ativo e atualiza o papel da sessão a partir do banco.
+- **Controle por papéis:** `AutenticadoGuard` e `PapeisGuard` foram aplicados às operações protegidas.
 - **ValidationPipe:** valida os dados recebidos, remove campos não permitidos por meio de `whitelist` e rejeita propriedades extras com `forbidNonWhitelisted`.
 - **Helmet:** adiciona cabeçalhos HTTP de segurança.
 - **Limite de requisição:** o corpo das requisições JSON está limitado a 20 KB.
@@ -59,9 +63,7 @@ Na implementação analisada, foram identificados os seguintes controles:
 
 O `DescarteService` possui filtros que restringem consultas e operações de usuários com perfil comum aos próprios descartes, utilizando o identificador do usuário da sessão.
 
-Entretanto, esses filtros dependem da existência de uma sessão válida e de seus dados. Na implementação analisada nesta branch, ainda não foram identificados o middleware de sessão e os guards de autenticação e autorização.
-
-Por isso, os filtros do serviço não devem ser considerados uma proteção completa enquanto as rotas não exigirem autenticação.
+Os filtros do service são aplicados em conjunto com o `AutenticadoGuard`. O controle não depende exclusivamente de dados enviados pelo cliente.
 
 A implementação final deverá garantir:
 
@@ -75,15 +77,11 @@ A implementação final deverá garantir:
 
 Os seguintes itens precisam ser confirmados após a integração da autenticação e autorização:
 
-- Configuração do `express-session` com cookie `sid` e atributo HttpOnly.
-- Configuração segura do cookie para o ambiente de produção.
-- Armazenamento e verificação de senhas com Argon2.
-- Implementação do `AutenticadoGuard`.
-- Implementação do `PapeisGuard` e do decorator `@Papeis()`.
-- Aplicação dos guards nas rotas protegidas.
-- Documentação da autenticação por cookie no Swagger.
-- Testes de acesso sem login, com perfil autorizado e com perfil sem permissão.
+- Configuração obrigatória de `SESSION_SECRET` em produção: implementada.
+- Armazenamento persistente das sessões para múltiplas instâncias: o ambiente atual utiliza o armazenamento padrão em memória, adequado somente para desenvolvimento ou uma única instância.
+- Testes E2E de acesso sem login, perfil autorizado e perfil sem permissão: preparados.
 - Verificação da limitação de tentativas na rota de login.
+- Capturas visuais dos cenários 401, 200 e 403 no Swagger.
 
 ## 7. Recomendações
 
@@ -95,9 +93,22 @@ Os seguintes itens precisam ser confirmados após a integração da autenticaç�
 - Avaliar a necessidade de proteção contra CSRF, considerando o uso de autenticação por cookie.
 - Revisar periodicamente as permissões dos perfis.
 - Manter testes automatizados para autenticação, autorização e proteção contra IDOR.
+- Avaliar um armazenamento persistente de sessões para produção com múltiplas instâncias, preferencialmente Redis ou outro store compatível, mantendo `sid` e `HttpOnly`.
 
 ## 8. Observação sobre privacidade
 
 Este documento identifica os dados presentes nas entidades analisadas e apresenta medidas técnicas de proteção. Ele não representa, isoladamente, uma declaração de conformidade com a LGPD.
 
 A instituição deverá definir as finalidades, bases legais, prazos de retenção e procedimentos para atendimento aos direitos dos titulares dos dados.
+
+## 9. Aplicação da devolutiva P2
+
+Não foi localizado um documento, issue ou comentário original denominado “devolutiva P2” no repositório analisado. Os ajustes foram feitos a partir das exigências confirmadas neste trabalho:
+
+- remoção de dependência de JWT;
+- uso de sessão com cookie `sid` e `HttpOnly`;
+- Argon2 para senhas novas e migração de Scrypt legado;
+- preservação dos UUIDs como strings;
+- proteção contra usuário comum alterar seu próprio papel ou consultar/modificar dados alheios;
+- guards aplicados às rotas que exigem autenticação e autorização;
+- documentação Swagger e testes dos cenários 401, 200 e 403.

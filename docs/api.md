@@ -133,13 +133,8 @@ As respostas específicas de cada operação podem ser consultadas no Swagger.
 
 ## 7. Autenticação e autorização
 
-A configuração do Swagger contém o esquema de autenticação por cookie `sid`.
-
-O padrão definido para o projeto é utilizar sessão com cookie HttpOnly, sem autenticação por JWT.
-
-Entretanto, na implementação analisada na branch `docs/seguranca-swagger`, ainda não foram identificados o middleware de sessão nem os guards de autenticação e autorização aplicados aos controllers.
-
-Por isso, a proteção das rotas e a matriz de permissões ainda precisam ser confirmadas após a integração da autenticação.
+A API utiliza `express-session` e um cookie chamado `sid`. O cookie possui `HttpOnly` e `SameSite=lax`; em produção o atributo `secure` é habilitado.
+Não é utilizada autenticação JWT.
 
 ### 7.1 Perfis existentes
 
@@ -151,21 +146,51 @@ Por isso, a proteção das rotas e a matriz de permissões ainda precisam ser co
 
 ### 7.2 Matriz de acesso
 
-A matriz abaixo registra o que deverá ser validado após a integração dos guards. Ela não representa permissões já comprovadas pela implementação atual.
-
-| Recurso | Não autenticado | Usuário | Coletor | Administrador |
+| Recurso | Endpoint | Método | Acesso | Papel autorizado |
 |---|---|---|---|---|
-| Usuários | Pendente | Pendente | Pendente | Pendente |
-| Objetos | Pendente | Pendente | Pendente | Pendente |
-| Coletores | Pendente | Pendente | Pendente | Pendente |
-| Descartes | Pendente | Pendente | Pendente | Pendente |
+| Sessão | `/api/sessao` | POST | Público | Qualquer credencial ativa válida |
+| Sessão | `/api/sessao` | GET | Autenticado | `admin`, `usuario`, `coletor` |
+| Sessão | `/api/sessao` | DELETE | Sessão opcional | Usuário com sessão válida |
+| Usuários | `/usuarios` | POST | Público | Cadastro inicial; sempre criado como `usuario` |
+| Usuários | `/usuarios` | GET | Autenticado | `admin` |
+| Usuários | `/usuarios/:id` | GET | Autenticado | `admin`; outros perfis somente o próprio UUID |
+| Usuários | `/usuarios/:id` | PATCH | Autenticado | `admin`; usuário/coletor somente o próprio cadastro |
+| Usuários | `/usuarios/:id` | DELETE | Autenticado | `admin` |
+| Objetos | `/objetos` | GET | Público | Todos |
+| Objetos | `/objetos/:id` | GET | Público | Todos |
+| Objetos | `/objetos` | POST | Autenticado | `admin` |
+| Objetos | `/objetos/:id` | PATCH | Autenticado | `admin` |
+| Objetos | `/objetos/:id` | DELETE | Autenticado | `admin` |
+| Coletores | `/api/coletor` | GET | Público | Todos |
+| Coletores | `/api/coletor/:id` | GET | Público | Todos |
+| Coletores | `/api/coletor` | POST | Autenticado | `admin`, `coletor` |
+| Coletores | `/api/coletor/:id` | PATCH | Autenticado | `admin`, `coletor` |
+| Coletores | `/api/coletor/:id/atualizar` | POST | Autenticado | `admin`, `coletor` |
+| Coletores | `/api/coletor/:id/reset` | POST | Autenticado | `admin`, `coletor` |
+| Coletores | `/api/coletor/:id` | DELETE | Autenticado | `admin` |
+| Descartes | `/descarte` | POST | Autenticado | Todos os perfis; `usuario` fica limitado ao próprio UUID |
+| Descartes | `/descarte` | GET | Autenticado | `usuario` vê somente seus registros; `coletor` e `admin` podem consultar todos |
+| Descartes | `/descarte/relatorio/completo` | GET | Autenticado | `usuario` vê somente seus registros; `coletor` e `admin` podem consultar todos |
+| Descartes | `/descarte/:id` | GET | Autenticado | Próprio registro para `usuario`; todos para `coletor` e `admin` |
+| Descartes | `/descarte/:id` | PATCH | Autenticado | Próprio registro para `usuario`; todos para `coletor` e `admin` |
+| Descartes | `/descarte/:id` | DELETE | Autenticado | Próprio registro para `usuario`; todos para `coletor` e `admin` |
 
-Após a integração, os testes deverão comprovar:
+Comportamento esperado:
 
-- HTTP 401 para requisições sem autenticação em rotas protegidas.
-- HTTP 403 para usuários autenticados sem a permissão necessária.
-- HTTP 200 para consultas autorizadas.
-- Restrição de acesso aos descartes de outros usuários, evitando vulnerabilidades IDOR.
+- requisição sem sessão em rota protegida: `401 Unauthorized`;
+- sessão válida sem papel autorizado: `403 Forbidden`;
+- usuário comum tentando acessar ou alterar dados de outro usuário: `403` ou resultado vazio/404 conforme o service; não deve revelar o registro;
+- usuário comum tentando alterar `role` ou `ativo`: `403 Forbidden`;
+- usuário inativo: `401 Unauthorized`.
+
+### 7.3 Login e uso no Swagger
+
+1. Envie `POST /api/sessao` com e-mail e senha válidos.
+2. O servidor cria a sessão e define o cookie `sid` com `HttpOnly`.
+3. No Swagger, o esquema de cookie `sid` já aparece como autenticação por cookie.
+4. Navegadores que chamarem a API devem enviar as credenciais e respeitar CORS com credenciais.
+5. `GET /api/sessao` consulta o usuário ativo da sessão.
+6. `DELETE /api/sessao` destrói a sessão e remove o cookie.
 
 ## 8. Evidências de autenticação
 
@@ -175,4 +200,4 @@ As seguintes evidências deverão ser anexadas à Pull Request após a integraç
 2. Requisição com sessão válida e perfil autorizado retornando HTTP 200.
 3. Requisição com sessão válida, mas perfil sem permissão, retornando HTTP 403.
 
-**Status:** evidências pendentes de execução e captura.
+**Status:** os cenários automatizados estão preparados no teste E2E. As capturas visuais em `/api/docs` ainda precisam ser realizadas manualmente.
