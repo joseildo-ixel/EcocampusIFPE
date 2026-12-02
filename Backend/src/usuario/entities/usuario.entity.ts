@@ -19,8 +19,8 @@ export class Usuario {
   @Column({ type: 'varchar', unique: true, length: 255 })
   email: string;
 
-  @Column({ type: 'varchar', length: 255, select: false })
-  senha: string;
+  @Column({ name: 'senha', type: 'varchar', length: 255, select: false })
+  senhaHash: string;
 
   @Column({ type: 'enum', enum: UsuarioRole, enumName: 'usuarios_role_enum' })
   role: UsuarioRole;
