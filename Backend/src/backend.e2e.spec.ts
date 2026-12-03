@@ -9,6 +9,9 @@ import { Coletor } from './coletor/entities/coletor.entity';
 import { Descarte } from './Descarte/entities/descarte.entity';
 import { Objeto } from './objetos/entities/objeto.entity';
 import { Usuario } from './usuario/entities/usuario.entity';
+import * as session from 'express-session';
+import * as argon2 from 'argon2';
+import { UsuarioRole } from './common/enums/usuario-role.enum';
 
 describe('EcoCampus API (PostgreSQL)', () => {
   let app: NestExpressApplication;
@@ -21,17 +24,23 @@ describe('EcoCampus API (PostgreSQL)', () => {
     activeDisposal?: string;
     archiveCollector?: string;
     archiveDisposal?: string;
+    admin?: string;
   } = {};
+  let adminCookie = '';
 
   const suffix = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   async function request<T>(
     path: string,
     method = 'GET',
     body?: unknown,
+    cookie = adminCookie,
   ): Promise<{ status: number; body: T }> {
     const response = await fetch(`${baseUrl}${path}`, {
       method,
-      headers: body ? { 'content-type': 'application/json' } : undefined,
+      headers: {
+        ...(body ? { 'content-type': 'application/json' } : {}),
+        ...(cookie ? { cookie } : {}),
+      },
       body: body ? JSON.stringify(body) : undefined,
     });
     return {
@@ -41,13 +50,47 @@ describe('EcoCampus API (PostgreSQL)', () => {
   }
 
   beforeAll(async () => {
-    app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false });
+    app = await NestFactory.create<NestExpressApplication>(AppModule, {
+      logger: false,
+      abortOnError: false,
+    });
+    app.use(session.default({
+      name: 'sid',
+      secret: 'test-session-secret',
+      resave: false,
+      saveUninitialized: false,
+      cookie: { httpOnly: true, sameSite: 'lax' },
+    }));
 
     configurarApp(app);
 
    await app.listen(0, '127.0.0.1');
     const address = app.getHttpServer().address() as AddressInfo;
     baseUrl = `http://127.0.0.1:${address.port}`;
+
+    const dataSource = app.get(DataSource);
+    const admin = await dataSource.getRepository(Usuario).save(
+      dataSource.getRepository(Usuario).create({
+        nome: 'Administrador teste',
+        email: `admin-${suffix}@example.test`,
+        senhaHash: await argon2.hash('SenhaAdmin123'),
+        role: UsuarioRole.ADMIN,
+        ativo: true,
+      }),
+    );
+    ids.admin = admin.id;
+    const login = await fetch(`${baseUrl}/api/sessao`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        email: admin.email,
+        senha: 'SenhaAdmin123',
+      }),
+    });
+    const setCookie = login.headers.get('set-cookie');
+    if (setCookie) {
+      adminCookie = setCookie.split(';')[0];
+    }
   }, 30000);
 
   afterAll(async () => {
@@ -70,6 +113,9 @@ describe('EcoCampus API (PostgreSQL)', () => {
     // Depois, remover os registros independentes.
       if (ids.usuario) {
         await dataSource.getRepository(Usuario).delete(ids.usuario);
+      }
+      if (ids.admin) {
+        await dataSource.getRepository(Usuario).delete(ids.admin);
       }
 
       if (ids.coletor) {
@@ -505,6 +551,58 @@ describe('EcoCampus API (PostgreSQL)', () => {
       (await request(`/descarte/${ids.archiveDisposal}`, 'DELETE')).status,
     ).toBe(200);
     ids.archiveDisposal = undefined;
+  }, 15000);
+
+  it('valida sessão e autorização 401, 200 e 403', async () => {
+    const semSessao = await request('/usuarios', 'GET', undefined, '');
+    expect(semSessao.status).toBe(401);
+
+    const sessaoAdmin = await request<{ role: string }>('/api/sessao');
+    expect(sessaoAdmin.status).toBe(200);
+    expect(sessaoAdmin.body.role).toBe('admin');
+
+    const loginComum = await fetch(`${baseUrl}/api/sessao`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        email: `integracao-${suffix}@example.test`,
+        senha: 'SenhaSegura123',
+      }),
+    });
+    expect(loginComum.status).toBe(200);
+    const setCookie = loginComum.headers.get('set-cookie');
+    const cookieComum = setCookie ? setCookie.split(';')[0] : '';
+
+    const semPermissao = await request(
+      '/objetos',
+      'POST',
+      {
+        nome: 'Objeto proibido ao usuário comum',
+        descricao: 'Teste 403',
+        tipo: 'eletrônico',
+        pesoKg: 1,
+      },
+      cookieComum,
+    );
+    expect(semPermissao.status).toBe(403);
+
+    const loginInvalido = await fetch(`${baseUrl}/api/sessao`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        email: `integracao-${suffix}@example.test`,
+        senha: 'SenhaIncorreta',
+      }),
+    });
+    expect(loginInvalido.status).toBe(401);
+
+    const logout = await fetch(`${baseUrl}/api/sessao`, {
+      method: 'DELETE',
+      headers: { cookie: cookieComum },
+    });
+    expect(logout.status).toBe(204);
+    const sessaoAposLogout = await request('/api/sessao', 'GET', undefined, cookieComum);
+    expect(sessaoAposLogout.status).toBe(401);
   }, 15000);
 
   it('remove registros de teste', async () => {

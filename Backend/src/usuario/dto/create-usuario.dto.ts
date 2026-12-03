@@ -23,8 +23,8 @@ export class CreateUsuarioDto {
   senha: string;
 
   @IsEnum(UsuarioRole)
-  @IsNotEmpty({ message: 'A função do usuário é obrigatória' })
-  role: UsuarioRole;
+  @IsOptional()
+  role?: UsuarioRole;
 
   @IsOptional()
   @IsBoolean()
