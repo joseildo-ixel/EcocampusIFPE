@@ -50,8 +50,11 @@ describe('EcoCampus API (PostgreSQL)', () => {
   }
 
   beforeAll(async () => {
-    app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false });
-    app.use(session({
+    app = await NestFactory.create<NestExpressApplication>(AppModule, {
+      logger: false,
+      abortOnError: false,
+    });
+    app.use(session.default({
       name: 'sid',
       secret: 'test-session-secret',
       resave: false,
