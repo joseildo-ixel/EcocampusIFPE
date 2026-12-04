@@ -2,12 +2,24 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { Test, TestingModule } from '@nestjs/testing';
 import { randomBytes, scrypt } from 'node:crypto';
 import * as argon2 from 'argon2';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UsuarioRole } from '../common/enums/usuario-role.enum';
 import { Usuario } from '../usuario/entities/usuario.entity';
 import { AuthService } from './auth.service';
 
+vi.mock('argon2', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('argon2')>();
+  return {
+    ...actual,
+    verify: vi.fn(actual.verify),
+  };
+});
+
 describe('AuthService', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   let service: AuthService;
   let usuario: Pick<
     Usuario,
@@ -102,13 +114,31 @@ describe('AuthService', () => {
   it('rejeita usuário inativo e sessão de usuário inexistente', async () => {
     usuario.senhaHash = await argon2.hash('SenhaSegura123');
     usuario.ativo = false;
+    const verifySpy = vi.mocked(argon2.verify);
+    verifySpy.mockClear();
     await expect(
       service.autenticar(usuario.email, 'SenhaSegura123'),
     ).rejects.toMatchObject({ status: 401 });
+    expect(verifySpy).toHaveBeenCalledOnce();
+    expect(verifySpy.mock.calls[0][0]).toMatch(/^\$argon2id\$/);
 
     repository.findOneBy.mockResolvedValueOnce(null);
     await expect(
       service.buscarUsuarioAtivo(usuario.id),
     ).rejects.toMatchObject({ status: 401 });
+  });
+
+  it('executa verificação Argon2id fictícia quando o e-mail não existe', async () => {
+    queryBuilder.getOne.mockResolvedValueOnce(null);
+    const verifySpy = vi.mocked(argon2.verify);
+    verifySpy.mockClear();
+
+    await expect(
+      service.autenticar('inexistente@ecocampusifpe.local', 'senha'),
+    ).rejects.toMatchObject({ status: 401 });
+
+    expect(verifySpy).toHaveBeenCalledOnce();
+    expect(verifySpy.mock.calls[0][0]).toMatch(/^\$argon2id\$/);
+    expect(verifySpy.mock.calls[0][1]).toBe('senha');
   });
 });

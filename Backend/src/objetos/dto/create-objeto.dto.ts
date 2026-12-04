@@ -3,11 +3,11 @@ import {
   IsBoolean,
   IsNotEmpty,
   IsNumber,
-  IsOptional,
   IsString,
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 
 export class CreateObjetoDto {
@@ -15,7 +15,7 @@ export class CreateObjetoDto {
   @IsNotEmpty({ message: 'O nome não pode ser vazio' })
   @MaxLength(255)
   nome: string;
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   pertencePatrimonio?: boolean;
 
@@ -34,7 +34,7 @@ export class CreateObjetoDto {
   @Max(999.99)
   pesoKg: number;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   ativo?: boolean;
 }

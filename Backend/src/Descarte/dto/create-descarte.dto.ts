@@ -12,6 +12,7 @@ import {
   MaxLength,
   Min,
   ValidateNested,
+  ValidateIf,
 } from 'class-validator';
 import { DescarteStatus } from '../../common/enums/descarte-status.enum';
 import { CreateDescarteItemDto } from './create-descarte-item.dto';
@@ -28,11 +29,11 @@ export class CreateDescarteDto {
   @Max(999.99)
   pesoKg: number;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsEnum(DescarteStatus)
   status?: DescarteStatus;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsDateString()
   dataDescarte?: string;
 
@@ -43,7 +44,7 @@ export class CreateDescarteDto {
 
   @IsOptional()
   @IsString()
-  observacoes?: string;
+  observacoes?: string | null;
 
   @IsUUID()
   @IsNotEmpty()
@@ -53,7 +54,7 @@ export class CreateDescarteDto {
   @IsNotEmpty()
   coletorId: string;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => CreateDescarteItemDto)
