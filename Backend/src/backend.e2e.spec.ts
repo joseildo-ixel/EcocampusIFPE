@@ -499,7 +499,7 @@ describe('EcoCampus API (PostgreSQL)', () => {
       `/api/coletor/${ids.coletor}/reset`,
       'POST',
     );
-    expect(resetCollector.status).toBe(201);
+    expect(resetCollector.status).toBe(200);
     expect(resetCollector.body.volumeAtual).toBe(0);
     const finalizedDisposal = await request<{ status: string }>(
       `/descarte/${ids.descarte}`,
