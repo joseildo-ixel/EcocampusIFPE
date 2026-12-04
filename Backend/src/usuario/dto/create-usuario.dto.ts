@@ -3,9 +3,9 @@ import {
   IsEmail,
   IsEnum,
   IsNotEmpty,
-  IsOptional,
   IsString,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import { UsuarioRole } from '../../common/enums/usuario-role.enum';
 
@@ -23,10 +23,10 @@ export class CreateUsuarioDto {
   senha: string;
 
   @IsEnum(UsuarioRole)
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   role?: UsuarioRole;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   ativo?: boolean;
 }

@@ -5,6 +5,9 @@ import { scrypt, timingSafeEqual } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { Usuario } from '../usuario/entities/usuario.entity';
 
+const DUMMY_ARGON2ID_HASH =
+  '$argon2id$v=19$m=65536,t=3,p=4$+P7hszT1RMJMWNpGBSW6cg$oCvBrkPhVqk2A8EHpsqIScaRVMM3OcA48r81Shg2Li8';
+
 export interface UsuarioAutenticado {
   id: string;
   nome: string;
@@ -45,6 +48,7 @@ export class AuthService {
       .getOne();
 
     if (!usuario || !usuario.ativo) {
+      await argon2.verify(DUMMY_ARGON2ID_HASH, senha);
       throw new UnauthorizedException('E-mail ou senha inválidos');
     }
 
@@ -56,6 +60,8 @@ export class AuthService {
       if (senhaValida) {
         usuario.senhaHash = await argon2.hash(senha);
         await this.usuarios.save(usuario);
+      } else {
+        await argon2.verify(DUMMY_ARGON2ID_HASH, senha);
       }
     }
 

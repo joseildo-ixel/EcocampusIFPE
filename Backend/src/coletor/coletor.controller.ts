@@ -4,6 +4,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -160,6 +162,7 @@ export class ColetorController {
   @Post(':id/atualizar')
   @UseGuards(AutenticadoGuard, PapeisGuard)
   @Papeis(UsuarioRole.ADMIN, UsuarioRole.COLETOR)
+  @HttpCode(HttpStatus.OK)
   @ApiCookieAuth()
   @ApiOperation({ summary: 'Adicionar volume ao coletor' })
   @ApiParam({
@@ -174,7 +177,7 @@ export class ColetorController {
       },
     },
   })
-  @ApiResponse({ status: 201, description: 'Volume atualizado com sucesso.' })
+  @ApiResponse({ status: 200, description: 'Volume atualizado com sucesso.' })
   @ApiResponse({ status: 400, description: 'Volume inválido ou UUID incorreto.' })
   @ApiResponse({ status: 404, description: 'Coletor não encontrado.' })
   @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })
@@ -189,6 +192,7 @@ export class ColetorController {
   @Post(':id/reset')
   @UseGuards(AutenticadoGuard, PapeisGuard)
   @Papeis(UsuarioRole.ADMIN, UsuarioRole.COLETOR)
+  @HttpCode(HttpStatus.OK)
   @ApiCookieAuth()
   @ApiOperation({ summary: 'Zerar o volume atual do coletor' })
   @ApiParam({
@@ -196,7 +200,7 @@ export class ColetorController {
     description: 'UUID do coletor',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
-  @ApiResponse({ status: 201, description: 'Volume do coletor zerado com sucesso.' })
+  @ApiResponse({ status: 200, description: 'Volume do coletor zerado com sucesso.' })
   @ApiResponse({ status: 400, description: 'UUID inválido.' })
   @ApiResponse({ status: 404, description: 'Coletor não encontrado.' })
   @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })

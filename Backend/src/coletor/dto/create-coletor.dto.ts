@@ -3,10 +3,10 @@ import {
   IsNotEmpty,
   IsBoolean,
   IsNumber,
-  IsOptional,
   IsString,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 
 export class CreateColetorDto {
@@ -20,7 +20,7 @@ export class CreateColetorDto {
   @Min(0.01)
   capacidadeMaxima: number;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   ativo?: boolean;
 }

@@ -9,9 +9,11 @@ import {
   Req,
   Res,
   UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { IsEmail, IsString, MinLength } from 'class-validator';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { AuthService, UsuarioAutenticado } from './auth.service';
 import {
   ApiCookieAuth,
@@ -36,6 +38,8 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Criar sessão por e-mail e senha' })
   @ApiBody({
     schema: {
