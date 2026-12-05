@@ -6,6 +6,7 @@
   "scripts": {
     "start": "nest start",
     "start:dev": "nest start --watch",
+    "start:prod": "node dist/main",
     "test": "vitest run --exclude src/backend.e2e.spec.ts",
     "test:e2e": "vitest run src/backend.e2e.spec.ts",
     "lint": "eslint src --max-warnings=0",
@@ -13,7 +14,7 @@
     "migration:generate": "npm run typeorm -- migration:generate",
     "migration:run": "npm run typeorm -- migration:run",
     "migration:revert": "npm run typeorm -- migration:revert",
-    "seed:admin": "ts-node src/seed-admin.ts",
+    "seed:admin": "ts-node src/database/seeds/seed-admin.ts",
     "build": "nest build",
     "migration:check": "node scripts/check-migrations.js"
   },
@@ -33,6 +34,7 @@
     "bcrypt": "^5.1.1",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.0",
+    "connect-pg-simple": "^10.0.0",
     "express-session": "^1.19.0",
     "helmet": "^8.3.0",
     "pg": "^8.11.3",
@@ -48,6 +50,7 @@
     "@nestjs/testing": "^10.0.0",
     "@swc/core": "^1.16.22",
     "@types/bcrypt": "^5.0.0",
+    "@types/connect-pg-simple": "^7.0.3",
     "@types/express": "^4.17.17",
     "@types/express-session": "^1.19.0",
     "@types/node": "^20.3.1",

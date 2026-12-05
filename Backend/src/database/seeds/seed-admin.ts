@@ -1,16 +1,18 @@
 import * as argon2 from 'argon2';
-import { AppDataSource } from './data-source';
-import { UsuarioRole } from './common/enums/usuario-role.enum';
-import { Usuario } from './usuario/entities/usuario.entity';
+import { AppDataSource } from '../../data-source';
+import { UsuarioRole } from '../../common/enums/usuario-role.enum';
+import { Usuario } from '../../usuario/entities/usuario.entity';
 
 async function semearAdministrador(): Promise<void> {
-  const senha = process.env.ADMIN_PASSWORD;
-  if (!senha) {
-    throw new Error('Defina ADMIN_PASSWORD antes de executar seed:admin');
-  }
+  const nome = process.env.ADMIN_NOME?.trim();
+  const email = process.env.ADMIN_EMAIL?.trim();
+  const senha = process.env.ADMIN_SENHA;
 
-  const email = process.env.ADMIN_EMAIL || 'admin@ecocampusifpe.local';
-  const nome = process.env.ADMIN_NAME || 'Administrador';
+  if (!nome || !email || !senha) {
+    throw new Error(
+      'Defina ADMIN_NOME, ADMIN_EMAIL e ADMIN_SENHA antes de executar seed:admin',
+    );
+  }
 
   await AppDataSource.initialize();
   try {
@@ -20,7 +22,7 @@ async function semearAdministrador(): Promise<void> {
       ...existente,
       nome,
       email,
-      senhaHash: await argon2.hash(senha),
+      senhaHash: await argon2.hash(senha, { type: argon2.argon2id }),
       role: UsuarioRole.ADMIN,
       ativo: true,
     });
