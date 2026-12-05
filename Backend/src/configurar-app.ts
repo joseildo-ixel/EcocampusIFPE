@@ -1,8 +1,8 @@
 ﻿import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import connectPgSimple from 'connect-pg-simple';
+import * as connectPgSimple from 'connect-pg-simple';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import session from 'express-session';
+import * as session from 'express-session';
 import { Pool } from 'pg';
 import helmet from 'helmet';
 
