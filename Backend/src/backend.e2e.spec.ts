@@ -54,7 +54,7 @@ describe('EcoCampus API (PostgreSQL)', () => {
       logger: false,
       abortOnError: false,
     });
-    app.use(session.default({
+    app.use(session({
       name: 'sid',
       secret: 'test-session-secret',
       resave: false,
