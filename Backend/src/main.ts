@@ -1,7 +1,6 @@
 ﻿import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger } from 'nestjs-pino';
-import * as session from 'express-session';
 import { AppModule } from './app.module';
 import { configurarApp } from './configurar-app';
 
@@ -16,23 +15,9 @@ async function bootstrap() {
 
   app.useLogger(app.get(Logger));
 
-  app.use(
-    session({
-      name: 'sid',
-      secret: process.env.SESSION_SECRET || 'dev-secret-ecocampus-ifpe',
-      resave: false,
-      saveUninitialized: false,
-      cookie: {
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
-      },
-    }),
-  );
-
   configurarApp(app);
 
-  await app.listen(Number(process.env.PORT) || 3000);
+  await app.listen(process.env.PORT ?? 3000, '0.0.0.0');
 }
 
 void bootstrap();

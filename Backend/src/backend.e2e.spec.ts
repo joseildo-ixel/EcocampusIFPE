@@ -9,7 +9,6 @@ import { Coletor } from './coletor/entities/coletor.entity';
 import { Descarte } from './Descarte/entities/descarte.entity';
 import { Objeto } from './objetos/entities/objeto.entity';
 import { Usuario } from './usuario/entities/usuario.entity';
-import * as session from 'express-session';
 import * as argon2 from 'argon2';
 import { UsuarioRole } from './common/enums/usuario-role.enum';
 
@@ -54,14 +53,6 @@ describe('EcoCampus API (PostgreSQL)', () => {
       logger: false,
       abortOnError: false,
     });
-    app.use(session({
-      name: 'sid',
-      secret: 'test-session-secret',
-      resave: false,
-      saveUninitialized: false,
-      cookie: { httpOnly: true, sameSite: 'lax' },
-    }));
-
     configurarApp(app);
 
    await app.listen(0, '127.0.0.1');
@@ -132,6 +123,27 @@ describe('EcoCampus API (PostgreSQL)', () => {
 
       await app.close();
     }
+  });
+
+  it('expõe health check público e documentado', async () => {
+    const health = await request<{
+      status: string;
+      banco: string;
+      timestamp: string;
+    }>('/api/health', 'GET', undefined, '');
+
+    expect(health.status).toBe(200);
+    expect(health.body).toMatchObject({
+      status: 'ok',
+      banco: 'conectado',
+    });
+    expect(Number.isNaN(Date.parse(health.body.timestamp))).toBe(false);
+
+    const swagger = await fetch(`${baseUrl}/api/docs-json`);
+    const document = (await swagger.json()) as {
+      paths: Record<string, unknown>;
+    };
+    expect(document.paths).toHaveProperty('/api/health');
   });
 
 
