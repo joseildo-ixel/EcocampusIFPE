@@ -1,10 +1,20 @@
 ﻿import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import connectPgSimple from 'connect-pg-simple';
+import * as connectPgSimpleModule from 'connect-pg-simple';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import session from 'express-session';
+import * as sessionModule from 'express-session';
 import { Pool } from 'pg';
 import helmet from 'helmet';
+
+const session =
+  (sessionModule as unknown as { default?: typeof sessionModule }).default ??
+  sessionModule;
+const connectPgSimple =
+  (
+    connectPgSimpleModule as unknown as {
+      default?: typeof connectPgSimpleModule;
+    }
+  ).default ?? connectPgSimpleModule;
 
 export function configurarApp(app: NestExpressApplication): void {
   app.set('trust proxy', 1);
