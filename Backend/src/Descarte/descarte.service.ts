@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { PinoLogger } from 'nestjs-pino';
 import { DataSource, Repository } from 'typeorm';
 import { createPageResponse } from '../common/dto/page-query.dto';
 import { isUniqueConstraintViolation } from '../common/database-errors';
@@ -32,6 +33,7 @@ export class DescarteService {
     @InjectRepository(Descarte)
     private readonly descartes: Repository<Descarte>,
     private readonly dataSource: DataSource,
+    private readonly logger: PinoLogger,
   ) {}
 
   async create(
@@ -44,7 +46,7 @@ export class DescarteService {
       dto.usuarioId !== sessao.usuarioId
     ) {
       throw new ForbiddenException(
-        'Você só pode registrar descartes para o seu próprio usuário',
+        'VocÃª sÃ³ pode registrar descartes para o seu prÃ³prio usuÃ¡rio',
       );
     }
 
@@ -65,7 +67,7 @@ export class DescarteService {
         const usuario = await usuarios.findOneBy({ id: usuarioAlvoId });
         if (!usuario) {
           throw new NotFoundException(
-            `Usuário ${usuarioAlvoId} não encontrado`,
+            `UsuÃ¡rio ${usuarioAlvoId} nÃ£o encontrado`,
           );
         }
 
@@ -75,18 +77,18 @@ export class DescarteService {
         });
         if (!coletor) {
           throw new NotFoundException(
-            `Coletor ${dto.coletorId} não encontrado`,
+            `Coletor ${dto.coletorId} nÃ£o encontrado`,
           );
         }
         if (!coletor.ativo) {
-          throw new BadRequestException('O coletor está inativo');
+          throw new BadRequestException('O coletor estÃ¡ inativo');
         }
 
         const volumeAtual = Number(coletor.volumeAtual);
         const capacidade = Number(coletor.capacidadeMaxima);
         if (volumeAtual + dto.pesoKg > capacidade) {
           throw new BadRequestException(
-            'O descarte excede a capacidade disponível do coletor',
+            'O descarte excede a capacidade disponÃ­vel do coletor',
           );
         }
 
@@ -100,10 +102,10 @@ export class DescarteService {
         for (const objetoId of itemObjectIds) {
           const objeto = await objetos.findOneBy({ id: objetoId });
           if (!objeto) {
-            throw new NotFoundException(`Objeto ${objetoId} não encontrado`);
+            throw new NotFoundException(`Objeto ${objetoId} nÃ£o encontrado`);
           }
           if (!objeto.ativo) {
-            throw new BadRequestException(`Objeto ${objetoId} está inativo`);
+            throw new BadRequestException(`Objeto ${objetoId} estÃ¡ inativo`);
           }
           objectsById.set(objetoId, objeto);
         }
@@ -144,11 +146,22 @@ export class DescarteService {
     } catch (error) {
       if (isUniqueConstraintViolation(error)) {
         throw new ConflictException(
-          'O descarte contém objetos repetidos',
+          'O descarte contÃ©m objetos repetidos',
         );
       }
       throw error;
     }
+
+    this.logger.info(
+      {
+        descarteId,
+        coletorId: dto.coletorId,
+        usuarioId: usuarioAlvoId,
+        pesoKg: dto.pesoKg,
+      },
+      'Descarte criado com sucesso',
+    );
+
     return this.findOne(descarteId, sessao);
   }
 
@@ -208,7 +221,7 @@ export class DescarteService {
       relations: { itens: { objeto: true } },
     });
     if (!descarte) {
-      throw new NotFoundException(`Descarte ${id} não encontrado`);
+      throw new NotFoundException(`Descarte ${id} nÃ£o encontrado`);
     }
     return this.toResponse(descarte);
   }
@@ -230,7 +243,7 @@ export class DescarteService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!descarte) {
-        throw new NotFoundException(`Descarte ${id} não encontrado`);
+        throw new NotFoundException(`Descarte ${id} nÃ£o encontrado`);
       }
 
       const newWeight = dto.pesoKg ?? Number(descarte.pesoKg);
@@ -251,12 +264,12 @@ export class DescarteService {
           const novoVolume = volumeAtual + weightDelta;
           if (novoVolume < 0) {
             throw new ConflictException(
-              'O volume do coletor não corresponde ao peso deste descarte',
+              'O volume do coletor nÃ£o corresponde ao peso deste descarte',
             );
           }
           if (novoVolume > Number(coletor.capacidadeMaxima)) {
             throw new BadRequestException(
-              'A atualização excede a capacidade disponível do coletor',
+              'A atualizaÃ§Ã£o excede a capacidade disponÃ­vel do coletor',
             );
           }
           coletor.volumeAtual = Number(novoVolume.toFixed(2));
@@ -265,6 +278,12 @@ export class DescarteService {
       }
       await descartes.save(descartes.merge(descarte, dto));
     });
+
+    this.logger.info(
+      { descarteId: id },
+      'Descarte atualizado com sucesso',
+    );
+
     return this.findOne(id, sessao);
   }
 
@@ -284,7 +303,7 @@ export class DescarteService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!descarte) {
-        throw new NotFoundException(`Descarte ${id} não encontrado`);
+        throw new NotFoundException(`Descarte ${id} nÃ£o encontrado`);
       }
       if (descarte.coletorId && descarte.status !== 'finalizado') {
         const coletores = manager.getRepository(Coletor);
@@ -304,6 +323,12 @@ export class DescarteService {
       }
       await descartes.remove(descarte);
     });
+
+    this.logger.info(
+      { descarteId: id },
+      'Descarte removido com sucesso',
+    );
+
     return { id, deleted: true };
   }
 
@@ -346,6 +371,18 @@ export class DescarteService {
       });
     }
 
-    return await builder.orderBy('descarte.dataCriacao', 'DESC').getMany();
+    const descartes = await builder
+      .orderBy('descarte.dataCriacao', 'DESC')
+      .getMany();
+
+    this.logger.info(
+      {
+        quantidade: descartes.length,
+        usuarioId: sessao?.usuarioId,
+      },
+      'Relatório completo de descartes gerado',
+    );
+
+    return descartes;
   }
 }
