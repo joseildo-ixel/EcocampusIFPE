@@ -7,6 +7,7 @@ import { ColetorModule } from './coletor/coletor.module';
 import { UsuariosModule } from './usuario/usuarios.module';
 import { DescarteModule } from './Descarte/descarte.module';
 import { AuthModule } from './auth/auth.module';
+import { SaudeModule } from './saude/saude.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { AuthModule } from './auth/auth.module';
     ColetorModule,
     DescarteModule,
     AuthModule,
+    SaudeModule,
   ],
 })
 export class AppModule {}

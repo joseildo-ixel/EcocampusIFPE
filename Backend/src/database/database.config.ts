@@ -9,14 +9,20 @@ import { PreserveDisposalHistory1000000000002 } from '../migrations/100000000000
 import { UserAndDatabaseConstraints1000000000003 } from '../migrations/1000000000003-UserAndDatabaseConstraints';
 import { AddObjectAssetFlag1000000000004 } from '../migrations/1000000000004-AddObjectAssetFlag';
 import { Usuario } from '../usuario/entities/usuario.entity';
+import { CriaSessao1794139000981 } from './migrations/1794139000981-CriaSessao';
 
 export const databaseConfig: TypeOrmModuleOptions = {
   type: 'postgres',
+  url: process.env.DATABASE_URL,
   host: process.env.DB_HOST || '127.0.0.1',
   port: Number(process.env.DB_PORT || 5432),
   username: process.env.DB_USERNAME || 'postgres',
   password: process.env.DB_PASSWORD || 'senha123',
   database: process.env.DB_NAME || 'ecocampus',
+  ssl:
+    process.env.DB_SSL?.toLowerCase() === 'true'
+      ? { rejectUnauthorized: false }
+      : undefined,
   entities: [Usuario, Objeto, Coletor, Descarte, DescarteItem],
   migrations: [
     CreateTables1000000000000,
@@ -24,6 +30,7 @@ export const databaseConfig: TypeOrmModuleOptions = {
     PreserveDisposalHistory1000000000002,
     UserAndDatabaseConstraints1000000000003,
     AddObjectAssetFlag1000000000004,
+    CriaSessao1794139000981,
   ],
   migrationsRun: true,
   synchronize: false,

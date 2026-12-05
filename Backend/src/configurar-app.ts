@@ -1,9 +1,51 @@
 ﻿import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import connectPgSimple from 'connect-pg-simple';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import session from 'express-session';
+import { Pool } from 'pg';
 import helmet from 'helmet';
 
 export function configurarApp(app: NestExpressApplication): void {
+  app.set('trust proxy', 1);
+
+  const ssl =
+    process.env.DB_SSL?.toLowerCase() === 'true'
+      ? { rejectUnauthorized: false }
+      : undefined;
+  const pool = new Pool({
+    ...(process.env.DATABASE_URL
+      ? { connectionString: process.env.DATABASE_URL }
+      : {
+          host: process.env.DB_HOST || '127.0.0.1',
+          port: Number(process.env.DB_PORT || 5432),
+          user: process.env.DB_USERNAME || 'postgres',
+          password: process.env.DB_PASSWORD || 'senha123',
+          database: process.env.DB_NAME || 'ecocampus',
+        }),
+    ...(ssl ? { ssl } : {}),
+  });
+  const PgSessionStore = connectPgSimple(session);
+
+  app.use(
+    session({
+      name: 'sid',
+      secret: process.env.SESSION_SECRET || 'dev-secret-ecocampus-ifpe',
+      resave: false,
+      saveUninitialized: false,
+      store: new PgSessionStore({
+        pool,
+        tableName: 'sessao',
+        createTableIfMissing: false,
+      }),
+      cookie: {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+      },
+    }),
+  );
+
   // Cabeçalhos de segurança.
   app.use(helmet());
 
