@@ -1,7 +1,19 @@
 
 # EcoCampusIFPE
 
+[![CI](https://github.com/joseildo-ixel/EcocampusIFPE/actions/workflows/ci.yml/badge.svg)](https://github.com/joseildo-ixel/EcocampusIFPE/actions/workflows/ci.yml)
+
 Sistema web para registrar, acompanhar e gerar métricas sobre o descarte de lixo eletrônico no campus do IFPE.
+
+- **URL pública da API:** [https://ecocampusifpe.onrender.com](https://ecocampusifpe.onrender.com)
+- **Swagger UI:** [https://ecocampusifpe.onrender.com/api/docs](https://ecocampusifpe.onrender.com/api/docs)
+- **Health Check:** [https://ecocampusifpe.onrender.com/api/health](https://ecocampusifpe.onrender.com/api/health)
+
+## Operação e testes
+
+- [Implantação](docs/deploy.md)
+- [Manutenção e resposta a incidentes](docs/manutencao.md)
+- [Roteiro de teste com usuário externo](docs/teste-usuario.md)
 
 ## Visão geral
 
