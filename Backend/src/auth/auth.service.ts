@@ -1,5 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { PinoLogger } from 'nestjs-pino';
 import * as argon2 from 'argon2';
 import { scrypt, timingSafeEqual } from 'node:crypto';
 import { Repository } from 'typeorm';
@@ -15,19 +16,25 @@ export interface UsuarioAutenticado {
   role: Usuario['role'];
 }
 
-function verificarScryptLegado(senha: string, senhaHash: string): Promise<boolean> {
+function verificarScryptLegado(
+  senha: string,
+  senhaHash: string,
+): Promise<boolean> {
   const [salt, chaveHex, ...extra] = senhaHash.split(':');
+
   if (!salt || extra.length || !/^[\da-f]{128}$/i.test(chaveHex || '')) {
     return Promise.resolve(false);
   }
 
   const chaveEsperada = Buffer.from(chaveHex, 'hex');
+
   return new Promise((resolve, reject) => {
     scrypt(senha, salt, chaveEsperada.length, (error, chaveDerivada) => {
       if (error) {
         reject(error);
         return;
       }
+
       resolve(timingSafeEqual(chaveEsperada, chaveDerivada));
     });
   });
@@ -38,6 +45,7 @@ export class AuthService {
   constructor(
     @InjectRepository(Usuario)
     private readonly usuarios: Repository<Usuario>,
+    private readonly logger: PinoLogger,
   ) {}
 
   async autenticar(email: string, senha: string): Promise<UsuarioAutenticado> {
@@ -49,14 +57,17 @@ export class AuthService {
 
     if (!usuario || !usuario.ativo) {
       await argon2.verify(DUMMY_ARGON2ID_HASH, senha);
+      this.logger.warn('Falha de autenticação');
       throw new UnauthorizedException('E-mail ou senha inválidos');
     }
 
     let senhaValida: boolean;
+
     if (usuario.senhaHash.startsWith('$argon2')) {
       senhaValida = await argon2.verify(usuario.senhaHash, senha);
     } else {
       senhaValida = await verificarScryptLegado(senha, usuario.senhaHash);
+
       if (senhaValida) {
         usuario.senhaHash = await argon2.hash(senha);
         await this.usuarios.save(usuario);
@@ -66,8 +77,14 @@ export class AuthService {
     }
 
     if (!senhaValida) {
+      this.logger.warn('Falha de autenticação');
       throw new UnauthorizedException('E-mail ou senha inválidos');
     }
+
+    this.logger.info(
+      { usuarioId: usuario.id },
+      'Usuário autenticado com sucesso',
+    );
 
     return this.paraResposta(usuario);
   }

@@ -31,6 +31,12 @@ describe('ColetorService - regras de capacidade', () => {
     transaction: vi.fn(),
   };
 
+  const logger = {
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+    debug: vi.fn(),
+  };
   beforeEach(() => {
     vi.clearAllMocks();
 
@@ -42,6 +48,7 @@ describe('ColetorService - regras de capacidade', () => {
     service = new ColetorService(
       repository as unknown as Repository<Coletor>,
       dataSource as unknown as DataSource,
+      logger as unknown as import('nestjs-pino').PinoLogger,
     );
   });
 
