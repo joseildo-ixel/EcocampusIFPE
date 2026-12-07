@@ -69,6 +69,24 @@ jobs:
       - name: Verificar migrations
         run: npm run migration:check
 
+      - name: Verificar contrato OpenAPI
+        run: npm run contract:verificar
+
+      - name: Instalar pacote de tipos
+        run: npm ci --prefix ../pacotes/tipos
+
+      - name: Gerar tipos da API
+        run: npm run types:generate --prefix ../pacotes/tipos
+
+      - name: Verificar tipos versionados
+        run: git -C .. diff --exit-code -- pacotes/tipos/src/generated/openapi.ts
+
+      - name: Compilar pacote e exemplo TypeScript
+        run: npm run build --prefix ../pacotes/tipos
+
+      - name: Validar pacote e exemplo TypeScript
+        run: npm run typecheck --prefix ../pacotes/tipos
+
       - name: Executar testes unitários
         run: npm test
 

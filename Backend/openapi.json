@@ -1,0 +1,2555 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "AppController_getHello",
+        "summary": "Obter mensagem inicial da API",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Mensagem inicial retornada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "example": "Hello World!"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Aplicação"
+        ]
+      }
+    },
+    "/api/sessao": {
+      "post": {
+        "operationId": "AuthController_criarSessao",
+        "summary": "Criar sessão por e-mail e senha",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredenciaisDto"
+              },
+              "examples": {
+                "credenciais": {
+                  "summary": "Credenciais do usuário",
+                  "value": {
+                    "email": "usuario@ecocampusifpe.local",
+                    "senha": "Senha descartável"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login realizado; cookie sid criado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioSessaoResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Credenciais em formato inválido."
+          },
+          "401": {
+            "description": "Credenciais inválidas ou usuário inativo."
+          }
+        },
+        "tags": [
+          "Autenticação"
+        ]
+      },
+      "get": {
+        "operationId": "AuthController_obterSessao",
+        "summary": "Consultar a sessão atual",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Dados do usuário ativo da sessão.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioSessaoResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente ou usuário inativo."
+          }
+        },
+        "tags": [
+          "Autenticação"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "AuthController_encerrarSessao",
+        "summary": "Encerrar a sessão atual",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Sessão destruída e cookie sid removido."
+          }
+        },
+        "tags": [
+          "Autenticação"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/usuarios": {
+      "post": {
+        "operationId": "UsuariosController_create",
+        "summary": "Cadastrar um novo usuário",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUsuarioDto"
+              },
+              "examples": {
+                "usuario": {
+                  "summary": "Novo usuário",
+                  "value": {
+                    "nome": "João da Silva",
+                    "email": "joao@email.com",
+                    "senha": "senha123",
+                    "role": "usuario",
+                    "ativo": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Usuário cadastrado com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou e-mail incorreto."
+          }
+        },
+        "tags": [
+          "Usuários"
+        ]
+      },
+      "get": {
+        "operationId": "UsuariosController_findAll",
+        "summary": "Listar usuários com filtros e paginação",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Número da página (mínimo: 1)"
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Quantidade de registros por página (de 1 a 100)"
+          },
+          {
+            "name": "nome",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar usuários pelo nome",
+            "schema": {
+              "example": "João",
+              "type": "string"
+            }
+          },
+          {
+            "name": "email",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar usuários pelo e-mail",
+            "schema": {
+              "format": "email",
+              "example": "joao@email.com",
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar pela função do usuário: admin, usuario ou coletor",
+            "schema": {
+              "enum": [
+                "admin",
+                "usuario",
+                "coletor"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "ativo",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar pelo estado de atividade",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de usuários retornada com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros de consulta inválidos."
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          },
+          "403": {
+            "description": "Apenas administradores podem listar usuários."
+          }
+        },
+        "tags": [
+          "Usuários"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/usuarios/{id}": {
+      "get": {
+        "operationId": "UsuariosController_findOne",
+        "summary": "Buscar usuário pelo ID",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID do usuário",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usuário encontrado com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID inválido."
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          },
+          "403": {
+            "description": "Usuário comum só pode consultar o próprio cadastro."
+          },
+          "404": {
+            "description": "Usuário não encontrado."
+          }
+        },
+        "tags": [
+          "Usuários"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "UsuariosController_update",
+        "summary": "Atualizar dados de um usuário",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID do usuário que será atualizado",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUsuarioDto"
+              },
+              "examples": {
+                "usuario": {
+                  "summary": "Campos atualizados",
+                  "value": {
+                    "nome": "João da Silva atualizado",
+                    "email": "joao.novo@email.com",
+                    "senha": "novaSenha123",
+                    "role": "usuario",
+                    "ativo": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Usuário atualizado com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou UUID incorreto."
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          },
+          "403": {
+            "description": "Papel, situação ou usuário não autorizado."
+          },
+          "404": {
+            "description": "Usuário não encontrado."
+          }
+        },
+        "tags": [
+          "Usuários"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "UsuariosController_remove",
+        "summary": "Excluir um usuário",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID do usuário que será excluído",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usuário excluído com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "UUID inválido."
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          },
+          "403": {
+            "description": "Apenas administradores podem excluir usuários."
+          },
+          "404": {
+            "description": "Usuário não encontrado."
+          }
+        },
+        "tags": [
+          "Usuários"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/objetos": {
+      "post": {
+        "operationId": "ObjetosController_create",
+        "summary": "Cadastrar um novo objeto",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateObjetoDto"
+              },
+              "examples": {
+                "objeto": {
+                  "summary": "Novo objeto",
+                  "value": {
+                    "nome": "Notebook",
+                    "descricao": "Notebook destinado ao descarte eletrônico",
+                    "tipo": "eletrônico",
+                    "pesoKg": 2.5,
+                    "pertencePatrimonio": false,
+                    "ativo": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Objeto cadastrado com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObjetoResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos."
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          },
+          "403": {
+            "description": "Apenas administradores podem cadastrar objetos."
+          }
+        },
+        "tags": [
+          "Objetos"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "ObjetosController_findAll",
+        "summary": "Listar objetos com filtros e paginação",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Número da página (mínimo: 1)"
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Quantidade de registros por página (de 1 a 100)"
+          },
+          {
+            "name": "nome",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar objetos pelo nome",
+            "schema": {
+              "example": "Notebook",
+              "type": "string"
+            }
+          },
+          {
+            "name": "tipo",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar objetos pelo tipo",
+            "schema": {
+              "example": "eletrônico",
+              "type": "string"
+            }
+          },
+          {
+            "name": "ativo",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar objetos pelo estado de atividade",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de objetos retornada com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObjetoPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros de consulta inválidos."
+          }
+        },
+        "tags": [
+          "Objetos"
+        ]
+      }
+    },
+    "/objetos/{id}": {
+      "get": {
+        "operationId": "ObjetosController_findOne",
+        "summary": "Buscar objeto pelo ID",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID do objeto",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Objeto encontrado com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObjetoResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID inválido."
+          },
+          "404": {
+            "description": "Objeto não encontrado."
+          }
+        },
+        "tags": [
+          "Objetos"
+        ]
+      },
+      "patch": {
+        "operationId": "ObjetosController_update",
+        "summary": "Atualizar dados de um objeto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID do objeto que será atualizado",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateObjetoDto"
+              },
+              "examples": {
+                "objeto": {
+                  "summary": "Campos atualizados",
+                  "value": {
+                    "nome": "Notebook atualizado",
+                    "descricao": "Notebook revisado para descarte",
+                    "tipo": "eletrônico",
+                    "pesoKg": 2.8,
+                    "pertencePatrimonio": false,
+                    "ativo": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Objeto atualizado com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObjetoResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou UUID incorreto."
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          },
+          "403": {
+            "description": "Apenas administradores podem atualizar objetos."
+          },
+          "404": {
+            "description": "Objeto não encontrado."
+          }
+        },
+        "tags": [
+          "Objetos"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "ObjetosController_remove",
+        "summary": "Excluir um objeto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID do objeto que será excluído",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Objeto excluído com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "UUID inválido."
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          },
+          "403": {
+            "description": "Apenas administradores podem excluir objetos."
+          },
+          "404": {
+            "description": "Objeto não encontrado."
+          }
+        },
+        "tags": [
+          "Objetos"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/coletor": {
+      "post": {
+        "operationId": "ColetorController_create",
+        "summary": "Cadastrar um novo coletor",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateColetorDto"
+              },
+              "examples": {
+                "coletor": {
+                  "summary": "Novo coletor",
+                  "value": {
+                    "localizacao": "Bloco A - IFPE Campus Palmares",
+                    "capacidadeMaxima": 100,
+                    "ativo": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Coletor cadastrado com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColetorResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos."
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          },
+          "403": {
+            "description": "Operação restrita a administrador ou coletor."
+          }
+        },
+        "tags": [
+          "Coletores"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "ColetorController_findAll",
+        "summary": "Listar coletores com filtros e paginação",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Número da página (mínimo: 1)"
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Quantidade de registros por página (de 1 a 100)"
+          },
+          {
+            "name": "localizacao",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar pela localização do coletor",
+            "schema": {
+              "example": "Bloco A",
+              "type": "string"
+            }
+          },
+          {
+            "name": "ativo",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar pelo estado de atividade",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de coletores retornada com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColetorPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros de consulta inválidos."
+          }
+        },
+        "tags": [
+          "Coletores"
+        ]
+      }
+    },
+    "/api/coletor/{id}": {
+      "get": {
+        "operationId": "ColetorController_findOne",
+        "summary": "Buscar coletor pelo ID",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID do coletor",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Coletor encontrado com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColetorResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID inválido."
+          },
+          "404": {
+            "description": "Coletor não encontrado."
+          }
+        },
+        "tags": [
+          "Coletores"
+        ]
+      },
+      "patch": {
+        "operationId": "ColetorController_update",
+        "summary": "Atualizar dados de um coletor",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID do coletor que será atualizado",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateColetorDto"
+              },
+              "examples": {
+                "coletor": {
+                  "summary": "Campos atualizados",
+                  "value": {
+                    "localizacao": "Bloco B - IFPE Campus Palmares",
+                    "capacidadeMaxima": 150,
+                    "ativo": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Coletor atualizado com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColetorResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou UUID incorreto."
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          },
+          "403": {
+            "description": "Operação restrita a administrador ou coletor."
+          },
+          "404": {
+            "description": "Coletor não encontrado."
+          }
+        },
+        "tags": [
+          "Coletores"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "ColetorController_remove",
+        "summary": "Excluir um coletor",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID do coletor que será excluído",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Coletor excluído com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "UUID inválido."
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          },
+          "403": {
+            "description": "Apenas administradores podem excluir coletores."
+          },
+          "404": {
+            "description": "Coletor não encontrado."
+          }
+        },
+        "tags": [
+          "Coletores"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/coletor/{id}/atualizar": {
+      "post": {
+        "operationId": "ColetorController_atualizarVolume",
+        "summary": "Adicionar volume ao coletor",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID do coletor",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddColetorVolumeDto"
+              },
+              "examples": {
+                "volume": {
+                  "summary": "Volume adicionado em kg",
+                  "value": {
+                    "volume": 15.5
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Volume atualizado com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColetorResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Volume inválido ou UUID incorreto."
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          },
+          "403": {
+            "description": "Operação restrita a administrador ou coletor."
+          },
+          "404": {
+            "description": "Coletor não encontrado."
+          }
+        },
+        "tags": [
+          "Coletores"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/coletor/{id}/reset": {
+      "post": {
+        "operationId": "ColetorController_resetar",
+        "summary": "Zerar o volume atual do coletor",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID do coletor",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Volume do coletor zerado com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColetorResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "UUID inválido."
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          },
+          "403": {
+            "description": "Operação restrita a administrador ou coletor."
+          },
+          "404": {
+            "description": "Coletor não encontrado."
+          }
+        },
+        "tags": [
+          "Coletores"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/descarte": {
+      "post": {
+        "operationId": "DescarteController_create",
+        "summary": "Cadastrar um novo descarte",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDescarteDto"
+              },
+              "examples": {
+                "descarte": {
+                  "summary": "Novo descarte",
+                  "value": {
+                    "tipoResiduo": "Eletrônico",
+                    "pesoKg": 12.5,
+                    "status": "pendente",
+                    "destino": "Centro de reciclagem",
+                    "observacoes": "Equipamentos eletrônicos descartados",
+                    "usuarioId": "550e8400-e29b-41d4-a716-446655440000",
+                    "coletorId": "550e8400-e29b-41d4-a716-446655440001",
+                    "itens": [
+                      {
+                        "objetoId": "550e8400-e29b-41d4-a716-446655440002",
+                        "quantidade": 2
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Descarte cadastrado com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DescarteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos."
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          },
+          "403": {
+            "description": "Usuário comum não pode criar descarte para outro usuário."
+          }
+        },
+        "tags": [
+          "Descartes"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "DescarteController_findAll",
+        "summary": "Listar descartes com filtros e paginação",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Número da página (mínimo: 1)"
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Quantidade de registros por página (de 1 a 100)"
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar pelo status do descarte",
+            "schema": {
+              "enum": [
+                "pendente",
+                "processado",
+                "finalizado"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "tipoResiduo",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar pelo tipo de resíduo",
+            "schema": {
+              "example": "Eletrônico",
+              "type": "string"
+            }
+          },
+          {
+            "name": "usuarioId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "UUID do usuário responsável"
+          },
+          {
+            "name": "coletorId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "UUID do coletor utilizado"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de descartes retornada com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DescartePageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros de consulta inválidos."
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          }
+        },
+        "tags": [
+          "Descartes"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/descarte/relatorio/completo": {
+      "get": {
+        "operationId": "DescarteController_gerarRelatorioCompleto",
+        "summary": "Gerar relatório completo de descartes",
+        "description": "Retorna informações completas dos descartes cadastrados.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Relatório completo gerado com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DescarteRelatorioResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          },
+          "500": {
+            "description": "Erro interno ao gerar o relatório."
+          }
+        },
+        "tags": [
+          "Descartes"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/descarte/{id}": {
+      "get": {
+        "operationId": "DescarteController_findOne",
+        "summary": "Buscar descarte pelo ID",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID do descarte",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Descarte encontrado com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DescarteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID inválido."
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          },
+          "404": {
+            "description": "Descarte não encontrado."
+          }
+        },
+        "tags": [
+          "Descartes"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "DescarteController_update",
+        "summary": "Atualizar dados de um descarte",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID do descarte que será atualizado",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDescarteDto"
+              },
+              "examples": {
+                "descarte": {
+                  "summary": "Campos atualizados",
+                  "value": {
+                    "tipoResiduo": "Papel",
+                    "pesoKg": 8.5,
+                    "status": "processado",
+                    "destino": "Cooperativa de reciclagem",
+                    "observacoes": "Material separado para reciclagem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Descarte atualizado com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DescarteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou UUID incorreto."
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          },
+          "404": {
+            "description": "Descarte não encontrado."
+          }
+        },
+        "tags": [
+          "Descartes"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "DescarteController_remove",
+        "summary": "Excluir um descarte",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID do descarte que será excluído",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Descarte excluído com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "UUID inválido."
+          },
+          "401": {
+            "description": "Sessão ausente ou inválida."
+          },
+          "404": {
+            "description": "Descarte não encontrado."
+          }
+        },
+        "tags": [
+          "Descartes"
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "SaudeController_verificar",
+        "summary": "Verificar a disponibilidade da API e do banco",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "API e banco de dados disponíveis.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Banco de dados indisponível.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "statusCode": 503,
+                    "message": "Banco de dados indisponível",
+                    "error": "Service Unavailable"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Saúde"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "EcoCampusIFPE API",
+    "description": "Documentação da API do sistema EcoCampusIFPE",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "sid"
+      }
+    },
+    "schemas": {
+      "CredenciaisDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "usuario@ecocampusifpe.local"
+          },
+          "senha": {
+            "type": "string",
+            "format": "password",
+            "example": "Senha descartável"
+          }
+        },
+        "required": [
+          "email",
+          "senha"
+        ]
+      },
+      "UsuarioSessaoResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "nome": {
+            "type": "string",
+            "example": "João da Silva"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "usuario@ecocampusifpe.local"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "usuario",
+              "coletor"
+            ],
+            "example": "usuario"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "email",
+          "role"
+        ]
+      },
+      "CreateUsuarioDto": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string",
+            "description": "Nome completo do usuário",
+            "example": "João da Silva"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "joao@email.com"
+          },
+          "senha": {
+            "type": "string",
+            "minLength": 6,
+            "format": "password",
+            "example": "SenhaSegura123"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "usuario",
+              "coletor"
+            ],
+            "description": "Papel atribuído; o cadastro define usuario por padrão.",
+            "example": "usuario"
+          },
+          "ativo": {
+            "type": "boolean",
+            "default": true,
+            "example": true
+          }
+        },
+        "required": [
+          "nome",
+          "email",
+          "senha"
+        ]
+      },
+      "UsuarioResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "nome": {
+            "type": "string",
+            "example": "João da Silva"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "joao@email.com"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "usuario",
+              "coletor"
+            ],
+            "example": "usuario"
+          },
+          "ativo": {
+            "type": "boolean",
+            "example": true
+          },
+          "dataCriacao": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-05T12:22:54.761Z"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "email",
+          "role",
+          "ativo",
+          "dataCriacao"
+        ]
+      },
+      "PageMetaDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "limit": {
+            "type": "number",
+            "example": 20
+          },
+          "total": {
+            "type": "number",
+            "example": 42
+          },
+          "totalPages": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "totalPages"
+        ]
+      },
+      "UsuarioPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsuarioResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "UpdateUsuarioDto": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string",
+            "description": "Nome completo do usuário",
+            "example": "João da Silva"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "joao@email.com"
+          },
+          "senha": {
+            "type": "string",
+            "minLength": 6,
+            "format": "password",
+            "example": "SenhaSegura123"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "usuario",
+              "coletor"
+            ],
+            "description": "Papel atribuído; o cadastro define usuario por padrão.",
+            "example": "usuario"
+          },
+          "ativo": {
+            "type": "boolean",
+            "default": true,
+            "example": true
+          }
+        }
+      },
+      "DeleteResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "deleted": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "id",
+          "deleted"
+        ]
+      },
+      "CreateObjetoDto": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string",
+            "maxLength": 255,
+            "example": "Notebook"
+          },
+          "pertencePatrimonio": {
+            "type": "boolean",
+            "example": false
+          },
+          "descricao": {
+            "type": "string",
+            "example": "Notebook destinado ao descarte eletrônico"
+          },
+          "tipo": {
+            "type": "string",
+            "maxLength": 50,
+            "example": "eletrônico"
+          },
+          "pesoKg": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 999.99,
+            "example": 2.5
+          },
+          "ativo": {
+            "type": "boolean",
+            "default": true,
+            "example": true
+          }
+        },
+        "required": [
+          "nome",
+          "descricao",
+          "tipo",
+          "pesoKg"
+        ]
+      },
+      "ObjetoResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440002"
+          },
+          "nome": {
+            "type": "string",
+            "example": "Notebook"
+          },
+          "descricao": {
+            "type": "string",
+            "example": "Notebook destinado ao descarte eletrônico"
+          },
+          "tipo": {
+            "type": "string",
+            "example": "eletrônico"
+          },
+          "pesoKg": {
+            "type": "number",
+            "example": 2.5
+          },
+          "ativo": {
+            "type": "boolean",
+            "example": true
+          },
+          "dataCriacao": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-05T12:22:54.761Z"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "descricao",
+          "tipo",
+          "pesoKg",
+          "ativo",
+          "dataCriacao"
+        ]
+      },
+      "ObjetoPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObjetoResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "UpdateObjetoDto": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string",
+            "maxLength": 255,
+            "example": "Notebook"
+          },
+          "pertencePatrimonio": {
+            "type": "boolean",
+            "example": false
+          },
+          "descricao": {
+            "type": "string",
+            "example": "Notebook destinado ao descarte eletrônico"
+          },
+          "tipo": {
+            "type": "string",
+            "maxLength": 50,
+            "example": "eletrônico"
+          },
+          "pesoKg": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 999.99,
+            "example": 2.5
+          },
+          "ativo": {
+            "type": "boolean",
+            "default": true,
+            "example": true
+          }
+        }
+      },
+      "CreateColetorDto": {
+        "type": "object",
+        "properties": {
+          "localizacao": {
+            "type": "string",
+            "maxLength": 255,
+            "example": "Bloco A - IFPE Campus Palmares"
+          },
+          "capacidadeMaxima": {
+            "type": "number",
+            "minimum": 0.01,
+            "example": 100
+          },
+          "ativo": {
+            "type": "boolean",
+            "default": true,
+            "example": true
+          }
+        },
+        "required": [
+          "localizacao",
+          "capacidadeMaxima"
+        ]
+      },
+      "ColetorResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440001"
+          },
+          "localizacao": {
+            "type": "string",
+            "example": "Bloco A - IFPE Campus Palmares"
+          },
+          "capacidadeMaxima": {
+            "type": "number",
+            "example": 100
+          },
+          "volumeAtual": {
+            "type": "number",
+            "example": 0
+          },
+          "ativo": {
+            "type": "boolean",
+            "example": true
+          },
+          "dataCriacao": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-05T12:22:54.761Z"
+          }
+        },
+        "required": [
+          "id",
+          "localizacao",
+          "capacidadeMaxima",
+          "volumeAtual",
+          "ativo",
+          "dataCriacao"
+        ]
+      },
+      "ColetorPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ColetorResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "UpdateColetorDto": {
+        "type": "object",
+        "properties": {
+          "localizacao": {
+            "type": "string",
+            "maxLength": 255,
+            "example": "Bloco A - IFPE Campus Palmares"
+          },
+          "capacidadeMaxima": {
+            "type": "number",
+            "minimum": 0.01,
+            "example": 100
+          },
+          "ativo": {
+            "type": "boolean",
+            "default": true,
+            "example": true
+          }
+        }
+      },
+      "AddColetorVolumeDto": {
+        "type": "object",
+        "properties": {
+          "volume": {
+            "type": "number",
+            "minimum": 0.01,
+            "example": 15.5
+          }
+        },
+        "required": [
+          "volume"
+        ]
+      },
+      "CreateDescarteItemDto": {
+        "type": "object",
+        "properties": {
+          "objetoId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440002"
+          },
+          "quantidade": {
+            "type": "number",
+            "minimum": 1,
+            "example": 2
+          }
+        },
+        "required": [
+          "objetoId",
+          "quantidade"
+        ]
+      },
+      "CreateDescarteDto": {
+        "type": "object",
+        "properties": {
+          "tipoResiduo": {
+            "type": "string",
+            "maxLength": 50,
+            "example": "Eletrônico"
+          },
+          "pesoKg": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 999.99,
+            "example": 12.5
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "processado",
+              "finalizado"
+            ],
+            "example": "pendente"
+          },
+          "dataDescarte": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-05T12:22:54.761Z"
+          },
+          "destino": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "Centro de reciclagem"
+          },
+          "observacoes": {
+            "type": "string",
+            "nullable": true,
+            "example": "Equipamentos eletrônicos descartados"
+          },
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "coletorId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440001"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateDescarteItemDto"
+            }
+          }
+        },
+        "required": [
+          "tipoResiduo",
+          "pesoKg",
+          "destino",
+          "usuarioId",
+          "coletorId"
+        ]
+      },
+      "DescarteItemObjetoResponseDto": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string",
+            "example": "Notebook"
+          },
+          "tipo": {
+            "type": "string",
+            "example": "eletrônico"
+          },
+          "pesoKg": {
+            "type": "number",
+            "example": 2.5
+          }
+        },
+        "required": [
+          "nome",
+          "tipo",
+          "pesoKg"
+        ]
+      },
+      "DescarteItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440004"
+          },
+          "objetoId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440002"
+          },
+          "quantidade": {
+            "type": "number",
+            "example": 2
+          },
+          "objeto": {
+            "$ref": "#/components/schemas/DescarteItemObjetoResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "objetoId",
+          "quantidade",
+          "objeto"
+        ]
+      },
+      "DescarteResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440003"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "processado",
+              "finalizado"
+            ],
+            "example": "pendente"
+          },
+          "dataDescarte": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-05T12:22:54.761Z"
+          },
+          "pesoKg": {
+            "type": "number",
+            "example": 12.5
+          },
+          "tipoResiduo": {
+            "type": "string",
+            "example": "Eletrônico"
+          },
+          "destino": {
+            "type": "string",
+            "example": "Centro de reciclagem"
+          },
+          "observacoes": {
+            "type": "string",
+            "nullable": true,
+            "example": null
+          },
+          "dataCriacao": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-05T12:22:54.761Z"
+          },
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "coletorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": "550e8400-e29b-41d4-a716-446655440001"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DescarteItemResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "dataDescarte",
+          "pesoKg",
+          "tipoResiduo",
+          "destino",
+          "observacoes",
+          "dataCriacao",
+          "usuarioId",
+          "coletorId",
+          "itens"
+        ]
+      },
+      "DescartePageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DescarteResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "DescarteRelatorioUsuarioDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "usuario",
+              "coletor"
+            ]
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "dataCriacao": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "email",
+          "role",
+          "ativo",
+          "dataCriacao"
+        ]
+      },
+      "DescarteRelatorioColetorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "localizacao": {
+            "type": "string"
+          },
+          "capacidadeMaxima": {
+            "type": "number"
+          },
+          "volumeAtual": {
+            "type": "number"
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "dataCriacao": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "localizacao",
+          "capacidadeMaxima",
+          "volumeAtual",
+          "ativo",
+          "dataCriacao"
+        ]
+      },
+      "DescarteRelatorioObjetoDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "pesoKg": {
+            "type": "number"
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "dataCriacao": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pertencePatrimonio": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "descricao",
+          "tipo",
+          "pesoKg",
+          "ativo",
+          "dataCriacao",
+          "pertencePatrimonio"
+        ]
+      },
+      "DescarteRelatorioItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "descarteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "objetoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantidade": {
+            "type": "number"
+          },
+          "dataCriacao": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "objeto": {
+            "$ref": "#/components/schemas/DescarteRelatorioObjetoDto"
+          }
+        },
+        "required": [
+          "id",
+          "descarteId",
+          "objetoId",
+          "quantidade",
+          "dataCriacao",
+          "objeto"
+        ]
+      },
+      "DescarteRelatorioResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "processado",
+              "finalizado"
+            ]
+          },
+          "dataDescarte": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pesoKg": {
+            "type": "number"
+          },
+          "tipoResiduo": {
+            "type": "string"
+          },
+          "destino": {
+            "type": "string"
+          },
+          "observacoes": {
+            "type": "string",
+            "nullable": true
+          },
+          "dataCriacao": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "usuario": {
+            "$ref": "#/components/schemas/DescarteRelatorioUsuarioDto"
+          },
+          "coletorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "coletor": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DescarteRelatorioColetorDto"
+              }
+            ]
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DescarteRelatorioItemDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "dataDescarte",
+          "pesoKg",
+          "tipoResiduo",
+          "destino",
+          "observacoes",
+          "dataCriacao",
+          "usuarioId",
+          "usuario",
+          "coletorId",
+          "coletor",
+          "itens"
+        ]
+      },
+      "UpdateDescarteDto": {
+        "type": "object",
+        "properties": {
+          "tipoResiduo": {
+            "type": "string",
+            "maxLength": 50,
+            "example": "Eletrônico"
+          },
+          "pesoKg": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 999.99,
+            "example": 12.5
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "processado",
+              "finalizado"
+            ],
+            "example": "pendente"
+          },
+          "dataDescarte": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-05T12:22:54.761Z"
+          },
+          "destino": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "Centro de reciclagem"
+          },
+          "observacoes": {
+            "type": "string",
+            "nullable": true,
+            "example": "Equipamentos eletrônicos descartados"
+          }
+        }
+      },
+      "HealthResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          },
+          "banco": {
+            "type": "string",
+            "example": "conectado"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-05T12:22:54.761Z"
+          }
+        },
+        "required": [
+          "status",
+          "banco",
+          "timestamp"
+        ]
+      }
+    }
+  }
+}

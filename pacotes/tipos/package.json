@@ -1,0 +1,30 @@
+{
+  "name": "@ecocampusifpe/tipos",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "types:generate": "openapi-typescript ../../Backend/openapi.json -o src/generated/openapi.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "example": "npm run build && node dist/examples/cenario-principal.js"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.14.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.10.1",
+    "typescript": "^5.9.3"
+  }
+}

@@ -16,7 +16,9 @@
     "migration:revert": "npm run typeorm -- migration:revert",
     "seed:admin": "ts-node src/database/seeds/seed-admin.ts",
     "build": "nest build",
-    "migration:check": "node scripts/check-migrations.js"
+    "migration:check": "node scripts/check-migrations.js",
+    "contract:gerar": "ts-node --files src/scripts/openapi-contract.ts --write",
+    "contract:verificar": "ts-node --files src/scripts/openapi-contract.ts --check"
   },
   "keywords": [],
   "author": "",
