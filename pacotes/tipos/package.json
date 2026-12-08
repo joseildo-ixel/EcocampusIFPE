@@ -24,6 +24,7 @@
     "openapi-fetch": "^0.14.0"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "openapi-typescript": "^7.10.1",
     "typescript": "^5.9.3"
   }
