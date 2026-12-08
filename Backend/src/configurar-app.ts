@@ -69,14 +69,7 @@ export function configurarApp(app: NestExpressApplication): void {
   });
 
   // Documentação Swagger com autenticação por cookie de sessão.
-  const config = new DocumentBuilder()
-    .setTitle('EcoCampusIFPE API')
-    .setDescription('Documentação da API do sistema EcoCampusIFPE')
-    .setVersion('1.0')
-    .addCookieAuth('sid')
-    .build();
-
-  const document = SwaggerModule.createDocument(app, config);
+  const document = criarDocumentoOpenApi(app);
   SwaggerModule.setup('api/docs', app, document);
 
   // Validação automática dos DTOs.
@@ -87,4 +80,15 @@ export function configurarApp(app: NestExpressApplication): void {
       transform: true,
     }),
   );
+}
+
+export function criarDocumentoOpenApi(app: NestExpressApplication) {
+  const config = new DocumentBuilder()
+    .setTitle('EcoCampusIFPE API')
+    .setDescription('Documentação da API do sistema EcoCampusIFPE')
+    .setVersion('1.0')
+    .addCookieAuth('sid')
+    .build();
+
+  return SwaggerModule.createDocument(app, config);
 }

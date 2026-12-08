@@ -21,15 +21,35 @@ import {
   ApiResponse,
   ApiTags,
   ApiBody,
+  ApiProperty,
 } from '@nestjs/swagger';
 
 class CredenciaisDto {
+  @ApiProperty({ format: 'email', example: 'usuario@ecocampusifpe.local' })
   @IsEmail()
   email: string;
 
+  @ApiProperty({ type: String, format: 'password', example: 'Senha descartável' })
   @IsString()
   @MinLength(1)
   senha: string;
+}
+
+class UsuarioSessaoResponseDto {
+  @ApiProperty({
+    format: 'uuid',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+  })
+  id: string;
+
+  @ApiProperty({ example: 'João da Silva' })
+  nome: string;
+
+  @ApiProperty({ format: 'email', example: 'usuario@ecocampusifpe.local' })
+  email: string;
+
+  @ApiProperty({ enum: ['admin', 'usuario', 'coletor'], example: 'usuario' })
+  role: string;
 }
 
 @ApiTags('Autenticação')
@@ -42,14 +62,22 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Criar sessão por e-mail e senha' })
   @ApiBody({
-    schema: {
-      example: {
-        email: 'usuario@ecocampusifpe.local',
-        senha: 'Senha descartável',
+    type: CredenciaisDto,
+    examples: {
+      credenciais: {
+        summary: 'Credenciais do usuário',
+        value: {
+          email: 'usuario@ecocampusifpe.local',
+          senha: 'Senha descartável',
+        },
       },
     },
   })
-  @ApiResponse({ status: 200, description: 'Login realizado; cookie sid criado.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Login realizado; cookie sid criado.',
+    type: UsuarioSessaoResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'Credenciais em formato inválido.' })
   @ApiResponse({ status: 401, description: 'Credenciais inválidas ou usuário inativo.' })
   @HttpCode(HttpStatus.OK)
@@ -80,7 +108,11 @@ export class AuthController {
   @Get()
   @ApiCookieAuth()
   @ApiOperation({ summary: 'Consultar a sessão atual' })
-  @ApiResponse({ status: 200, description: 'Dados do usuário ativo da sessão.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Dados do usuário ativo da sessão.',
+    type: UsuarioSessaoResponseDto,
+  })
   @ApiResponse({ status: 401, description: 'Sessão ausente ou usuário inativo.' })
   async obterSessao(@Req() req: Request): Promise<UsuarioAutenticado> {
     const usuarioId = req.session?.usuarioId;

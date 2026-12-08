@@ -1,4 +1,4 @@
-import { OmitType, PartialType } from '@nestjs/mapped-types';
+import { OmitType, PartialType } from '@nestjs/swagger';
 import { CreateDescarteDto } from './create-descarte.dto';
 
 export class UpdateDescarteDto extends PartialType(

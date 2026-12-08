@@ -33,6 +33,11 @@ import { AutenticadoGuard } from '../auth/autenticado.guard';
 import { PapeisGuard } from '../auth/papeis.guard';
 import { Papeis } from '../auth/papeis.decorator';
 import { UsuarioRole } from '../common/enums/usuario-role.enum';
+import {
+  ColetorPageResponseDto,
+  ColetorResponseDto,
+} from './dto/coletor-response.dto';
+import { DeleteResponseDto } from '../common/dto/delete-response.dto';
 
 @ApiTags('Coletores')
 @Controller('api/coletor')
@@ -45,15 +50,23 @@ export class ColetorController {
   @ApiCookieAuth()
   @ApiOperation({ summary: 'Cadastrar um novo coletor' })
   @ApiBody({
-    schema: {
-      example: {
-        localizacao: 'Bloco A - IFPE Campus Palmares',
-        capacidadeMaxima: 100,
-        ativo: true,
+    type: CreateColetorDto,
+    examples: {
+      coletor: {
+        summary: 'Novo coletor',
+        value: {
+          localizacao: 'Bloco A - IFPE Campus Palmares',
+          capacidadeMaxima: 100,
+          ativo: true,
+        },
       },
     },
   })
-  @ApiResponse({ status: 201, description: 'Coletor cadastrado com sucesso.' })
+  @ApiResponse({
+    status: 201,
+    description: 'Coletor cadastrado com sucesso.',
+    type: ColetorResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'Dados inválidos.' })
   @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })
   @ApiResponse({ status: 403, description: 'Operação restrita a administrador ou coletor.' })
@@ -67,29 +80,37 @@ export class ColetorController {
   })
   @ApiQuery({
     name: 'page',
+    schema: { type: 'integer', minimum: 1 },
     required: false,
     description: 'Número da página (mínimo: 1)',
     example: 1,
   })
   @ApiQuery({
     name: 'limit',
+    schema: { type: 'integer', minimum: 1, maximum: 100 },
     required: false,
     description: 'Quantidade de registros por página (de 1 a 100)',
     example: 20,
   })
   @ApiQuery({
     name: 'localizacao',
+    type: String,
     required: false,
     description: 'Filtrar pela localização do coletor',
     example: 'Bloco A',
   })
   @ApiQuery({
     name: 'ativo',
+    type: Boolean,
     required: false,
     description: 'Filtrar pelo estado de atividade',
     example: true,
   })
-  @ApiResponse({ status: 200, description: 'Lista de coletores retornada com sucesso.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Lista de coletores retornada com sucesso.',
+    type: ColetorPageResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'Parâmetros de consulta inválidos.' })
   findAll(@Query() query: ListColetoresQueryDto) {
     return this.coletorService.findAll(query);
@@ -99,10 +120,16 @@ export class ColetorController {
   @ApiOperation({ summary: 'Buscar coletor pelo ID' })
   @ApiParam({
     name: 'id',
+    type: String,
+    format: 'uuid',
     description: 'UUID do coletor',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
-  @ApiResponse({ status: 200, description: 'Coletor encontrado com sucesso.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Coletor encontrado com sucesso.',
+    type: ColetorResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'ID inválido.' })
   @ApiResponse({ status: 404, description: 'Coletor não encontrado.' })
   findOne(@Param('id', ParseUUIDPipe) id: string) {
@@ -116,19 +143,29 @@ export class ColetorController {
   @ApiOperation({ summary: 'Atualizar dados de um coletor' })
   @ApiParam({
     name: 'id',
+    type: String,
+    format: 'uuid',
     description: 'UUID do coletor que será atualizado',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
   @ApiBody({
-    schema: {
-      example: {
-        localizacao: 'Bloco B - IFPE Campus Palmares',
-        capacidadeMaxima: 150,
-        ativo: true,
+    type: UpdateColetorDto,
+    examples: {
+      coletor: {
+        summary: 'Campos atualizados',
+        value: {
+          localizacao: 'Bloco B - IFPE Campus Palmares',
+          capacidadeMaxima: 150,
+          ativo: true,
+        },
       },
     },
   })
-  @ApiResponse({ status: 200, description: 'Coletor atualizado com sucesso.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Coletor atualizado com sucesso.',
+    type: ColetorResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'Dados inválidos ou UUID incorreto.' })
   @ApiResponse({ status: 404, description: 'Coletor não encontrado.' })
   @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })
@@ -147,10 +184,16 @@ export class ColetorController {
   @ApiOperation({ summary: 'Excluir um coletor' })
   @ApiParam({
     name: 'id',
+    type: String,
+    format: 'uuid',
     description: 'UUID do coletor que será excluído',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
-  @ApiResponse({ status: 200, description: 'Coletor excluído com sucesso.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Coletor excluído com sucesso.',
+    type: DeleteResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'UUID inválido.' })
   @ApiResponse({ status: 404, description: 'Coletor não encontrado.' })
   @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })
@@ -167,17 +210,27 @@ export class ColetorController {
   @ApiOperation({ summary: 'Adicionar volume ao coletor' })
   @ApiParam({
     name: 'id',
+    type: String,
+    format: 'uuid',
     description: 'UUID do coletor',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
   @ApiBody({
-    schema: {
-      example: {
-        volume: 15.5,
+    type: AddColetorVolumeDto,
+    examples: {
+      volume: {
+        summary: 'Volume adicionado em kg',
+        value: {
+          volume: 15.5,
+        },
       },
     },
   })
-  @ApiResponse({ status: 200, description: 'Volume atualizado com sucesso.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Volume atualizado com sucesso.',
+    type: ColetorResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'Volume inválido ou UUID incorreto.' })
   @ApiResponse({ status: 404, description: 'Coletor não encontrado.' })
   @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })
@@ -197,10 +250,16 @@ export class ColetorController {
   @ApiOperation({ summary: 'Zerar o volume atual do coletor' })
   @ApiParam({
     name: 'id',
+    type: String,
+    format: 'uuid',
     description: 'UUID do coletor',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
-  @ApiResponse({ status: 200, description: 'Volume do coletor zerado com sucesso.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Volume do coletor zerado com sucesso.',
+    type: ColetorResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'UUID inválido.' })
   @ApiResponse({ status: 404, description: 'Coletor não encontrado.' })
   @ApiResponse({ status: 401, description: 'Sessão ausente ou inválida.' })

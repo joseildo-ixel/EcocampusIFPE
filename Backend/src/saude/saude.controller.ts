@@ -5,10 +5,26 @@ import {
 } from '@nestjs/common';
 import {
   ApiOperation,
+  ApiProperty,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { DataSource } from 'typeorm';
+
+class HealthResponseDto {
+  @ApiProperty({ example: 'ok' })
+  status: 'ok';
+
+  @ApiProperty({ example: 'conectado' })
+  banco: 'conectado';
+
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    example: '2026-12-05T12:22:54.761Z',
+  })
+  timestamp: string;
+}
 
 @ApiTags('Saúde')
 @Controller('api/health')
@@ -20,17 +36,18 @@ export class SaudeController {
   @ApiResponse({
     status: 200,
     description: 'API e banco de dados disponíveis.',
-    schema: {
-      example: {
-        status: 'ok',
-        banco: 'conectado',
-        timestamp: '2026-12-05T12:22:54.761Z',
-      },
-    },
+    type: HealthResponseDto,
   })
   @ApiResponse({
     status: 503,
     description: 'Banco de dados indisponível.',
+    schema: {
+      example: {
+        statusCode: 503,
+        message: 'Banco de dados indisponível',
+        error: 'Service Unavailable',
+      },
+    },
   })
   async verificar(): Promise<{
     status: 'ok';
